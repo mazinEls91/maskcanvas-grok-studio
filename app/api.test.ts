@@ -35,7 +35,7 @@ test('browser submission keeps the same idempotency key after an ambiguous timeo
     await assert.rejects(api.createJob('project-a', 3, 'region-a'), /stale/);
     assert.equal(getPendingJobSubmissions().length, 0);
     storage.set('maskcanvas.pendingJobs.v1', 'not json');
-    await assert.rejects(api.createJob('project-a', 4, 'region-a'), /避免重复生成/);
+    await assert.rejects(api.createJob('project-a', 4, 'region-a'), /avoid duplicate generation/);
   } finally {
     globalThis.fetch = originalFetch;
     if (oldStorage) Object.defineProperty(globalThis, 'sessionStorage', oldStorage);
@@ -62,7 +62,7 @@ test('normal annotation/proposal imports remain strict while rebind uses an expl
     const input: ProposalInput = {
       title: '发丝修整', goal: '保留发际线', backend: 'qwen', source: 'agent',
       baseVersionId: 'base-1', projectRevision: 4,
-      regions: [], suggestions: [{ regionId: 'hair-1', reason: '边缘碎发', enabled: true, confidence: 0.88 }],
+      regions: [], suggestions: [{ regionId: 'hair-1', reason: 'edge碎发', enabled: true, confidence: 0.88 }],
     };
     await api.getProposals('project/one');
     await api.createProposal('project-1', input);
@@ -159,7 +159,7 @@ test('plan execution persists and reuses one idempotency key after an ambiguous 
     assert.equal(pending[0].grantId, grantId);
     const originalKey = pending[0].idempotencyKey;
 
-    await assert.rejects(api.createPlanJob('project-1', 'proposal-1', 'confirm-1', 'different-grant'), /原授权/);
+    await assert.rejects(api.createPlanJob('project-1', 'proposal-1', 'confirm-1', 'different-grant'), /original grant/);
     const submitted = await api.createPlanJob('project-1', 'proposal-1', 'confirm-1', grantId);
     assert.equal(submitted.id, 'plan-job-1');
     assert.equal(getPendingPlanJobSubmissions('project-1')[0].idempotencyKey, originalKey);

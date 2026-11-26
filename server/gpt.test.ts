@@ -86,31 +86,31 @@ test('GPT workflow rejects unsupported provider models instead of falling back',
 test('GPT capability stays unavailable when remote execution is disabled', () => {
   const result = checkGptCapability(verifiedObjectInfo, false);
   assert.equal(result.available, false);
-  assert.match(result.reason, /远端执行已禁用/);
+  assert.match(result.reason, /execution is disabled/);
 });
 
 test('GPT capability validates the selected model, edit mode, aspect ratio, and size hint', () => {
   const available = checkGptCapability(verifiedObjectInfo, true);
   assert.equal(available.available, true);
   assert.match(available.reason, /gpt-image-2.5-flare \(OpenAI Commercial\)/);
-  assert.match(available.reason, /seed 不保证生成结果确定/);
+  assert.match(available.reason, /seed doesn.t guarantee deterministic output/);
   assert.equal(checkGptCapability(verifiedObjectInfo, true, 'gpt-image-2.5', '2:3', '4K').available, true);
 
   const node = cloneObjectInfo().CLIProxyAPIGPTImage2;
   node.input.required.provider_model[0] = ['gpt-image-2.5-sunburst (OpenAI Commercial)'];
-  assert.match(checkGptCapability({ CLIProxyAPIGPTImage2: node }, true).reason, /未提供所选模型：gpt-image-2.5-flare/);
+  assert.match(checkGptCapability({ CLIProxyAPIGPTImage2: node }, true).reason, /offer the selected model: gpt-image-2.5-flare/);
   assert.equal(checkGptCapability({ CLIProxyAPIGPTImage2: node }, true, 'gpt-image-2.5-sunburst').available, true);
 
   assert.equal(checkGptCapability({}, true).available, false);
   const missingPrompt = cloneObjectInfo();
   delete (missingPrompt.CLIProxyAPIGPTImage2.input.required as Record<string, unknown>).prompt;
-  assert.match(checkGptCapability(missingPrompt, true).reason, /缺少必需参数：prompt/);
+  assert.match(checkGptCapability(missingPrompt, true).reason, /missing required inputs: prompt/);
   const noEdit = cloneObjectInfo();
   noEdit.CLIProxyAPIGPTImage2.input.required.mode[0] = ['generate'];
-  assert.match(checkGptCapability(noEdit, true).reason, /未提供 edit 模式/);
-  assert.match(checkGptCapability(verifiedObjectInfo, true, 'gpt-image-2.5-flare', '21:9' as never).reason, /未提供所选 aspect_ratio=21:9/);
-  assert.match(checkGptCapability(verifiedObjectInfo, true, 'gpt-image-2.5-flare', '1:1', '8K' as never).reason, /未提供所选 size_hint=8K/);
+  assert.match(checkGptCapability(noEdit, true).reason, /offer edit mode/);
+  assert.match(checkGptCapability(verifiedObjectInfo, true, 'gpt-image-2.5-flare', '21:9' as never).reason, /offer aspect_ratio=21:9/);
+  assert.match(checkGptCapability(verifiedObjectInfo, true, 'gpt-image-2.5-flare', '1:1', '8K' as never).reason, /offer size_hint=8K/);
   const noImage = cloneObjectInfo();
   delete (noImage.CLIProxyAPIGPTImage2.input.optional as Record<string, unknown>).image;
-  assert.match(checkGptCapability(noImage, true).reason, /缺少参考图片输入 image/);
+  assert.match(checkGptCapability(noImage, true).reason, /missing the reference image input/);
 });

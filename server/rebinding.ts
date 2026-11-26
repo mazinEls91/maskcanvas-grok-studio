@@ -102,10 +102,10 @@ export async function rebindDocument(
     regions = validateRegionList(parsed.document.regions, target.width, target.height);
     const edits = regions.filter(region => region.kind === 'edit');
     if (edits.length === 0) throw new StoreError('NO_EDIT_REGIONS', '标注 JSON 中没有 edit 区域，无法创建重绑定草稿');
-    title = '从外部标注 JSON 绑定';
+    title = 'Bound from external annotation JSON';
     goal = '审阅并处理从外部标注 JSON 绑定的编辑区域。';
     backend = 'qwen';
-    suggestions = edits.map(region => ({ regionId: region.id, reason: '从外部标注 JSON 绑定', enabled: true }));
+    suggestions = edits.map(region => ({ regionId: region.id, reason: 'Bound from external annotation JSON', enabled: true }));
   } else {
     regions = validateRegionList(parsed.document.proposal.regions, target.width, target.height);
     if (!regions.some(region => region.kind === 'edit')) throw new StoreError('NO_EDIT_REGIONS', '提议 JSON 中没有 edit 区域，无法创建重绑定草稿');

@@ -61,7 +61,7 @@ async function loadOrt(): Promise<OrtModule> {
 
 async function fetchModel(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url, { cache: 'force-cache' });
-  if (!response.ok) throw new Error(`模型不可用 HTTP ${response.status}: ${url}`);
+  if (!response.ok) throw new Error(`Model unavailable HTTP ${response.status}: ${url}`);
   return response.arrayBuffer();
 }
 
@@ -73,13 +73,13 @@ export async function ensureMobileSam(): Promise<boolean> {
   if (state.status === 'failed' || state.status === 'unavailable') return false;
   if (!sessionPromise) {
     state.status = 'loading';
-    state.detail = '正在载入 MobileSAM…';
+    state.detail = 'Loading MobileSAM…';
     sessionPromise = (async () => {
       try {
         const probe = await fetch(ENCODER_URL, { method: 'HEAD', cache: 'force-cache' });
         if (!probe.ok) {
           state.status = 'unavailable';
-          state.detail = '未安装 MobileSAM 权重（见 docs/sam2-deferred.md）';
+          state.detail = 'MobileSAM weights not installed (run npm run fetch:mobilesam)';
           return null;
         }
         const ort = await loadOrt();
@@ -90,13 +90,13 @@ export async function ensureMobileSam(): Promise<boolean> {
         encoder = enc;
         decoder = dec;
         state.status = 'ready';
-        state.detail = 'MobileSAM 已就绪（实验）';
+        state.detail = 'MobileSAM ready (experimental)';
         return { enc, dec };
       } catch (error) {
         state.status = isOom(error) ? 'failed' : 'unavailable';
         state.detail = isOom(error)
-          ? 'MobileSAM 内存不足，已回退本地多点建议'
-          : `MobileSAM 载入失败：${error instanceof Error ? error.message : 'unknown'}`;
+          ? 'MobileSAM out of memory; fell back to local multi-point suggestions'
+          : `MobileSAM failed to load: ${error instanceof Error ? error.message : 'unknown'}`;
         encoder = null;
         decoder = null;
         return null;
@@ -149,14 +149,14 @@ export async function encodeMobileSamImage(
   }
   try {
     const ort = await loadOrt();
-    state.detail = 'MobileSAM 编码中…';
+    state.detail = 'MobileSAM encoding…';
     const input = buildLetterboxTensor(rgba, width, height, ort);
     const out = await encoder.run({ input_image: input });
     embedding = out.image_embeddings as Tensor;
     embeddingKey = cacheKey;
     state.embeddingReady = true;
     state.status = 'ready';
-    state.detail = 'MobileSAM 编码完成';
+    state.detail = 'MobileSAM encoding done';
     return true;
   } catch (error) {
     embedding = null;
@@ -164,8 +164,8 @@ export async function encodeMobileSamImage(
     state.embeddingReady = false;
     state.status = 'failed';
     state.detail = isOom(error)
-      ? 'MobileSAM 编码 OOM，已回退本地多点建议'
-      : `MobileSAM 编码失败：${error instanceof Error ? error.message : 'unknown'}`;
+      ? 'MobileSAM encoding ran out of memory; fell back to local multi-point suggestions'
+      : `MobileSAM encoding failed: ${error instanceof Error ? error.message : 'unknown'}`;
     return false;
   }
 }
@@ -237,8 +237,8 @@ export async function predictMobileSam(
   } catch (error) {
     state.status = 'failed';
     state.detail = isOom(error)
-      ? 'MobileSAM 推理 OOM，已回退本地多点建议'
-      : `MobileSAM 推理失败：${error instanceof Error ? error.message : 'unknown'}`;
+      ? 'MobileSAM inference ran out of memory; fell back to local multi-point suggestions'
+      : `MobileSAM inference failed: ${error instanceof Error ? error.message : 'unknown'}`;
     return null;
   }
 }

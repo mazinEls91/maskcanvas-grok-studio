@@ -126,14 +126,14 @@ export function ReviewCompare(props: ReviewCompareProps) {
         diffRef.current = fctx.getImageData(0, 0, props.width, props.height);
         setLocalDiff({ changed: Math.round(stats.changedPixels / (scale * scale)), max: stats.maxChannelDelta });
       } catch {
-        setError('差异图无法计算（可能是跨域图片）。wipe 对比仍可用。');
+        setError('Couldn’t compute the difference map (possibly a cross-origin image). Wipe compare still works.');
       }
       setReady(true);
       draw();
     };
     base.onload = done; cand.onload = done;
-    base.onerror = () => { if (live) setError('无法载入对比基准图。'); };
-    cand.onerror = () => { if (live) setError('无法载入候选图。'); };
+    base.onerror = () => { if (live) setError('Couldn’t load the comparison base image.'); };
+    cand.onerror = () => { if (live) setError('Couldn’t load the candidate image.'); };
     base.src = props.baseUrl; cand.src = props.candidateUrl;
     return () => { live = false; base.onload = null; cand.onload = null; };
   }, [props.baseUrl, props.candidateUrl, props.width, props.height, draw]);
@@ -177,7 +177,7 @@ export function ReviewCompare(props: ReviewCompareProps) {
         ref={canvasRef}
         className="review-canvas"
         tabIndex={0}
-        aria-label={props.mode === 'wipe' ? 'wipe 对比画布，左右方向键微调' : '差异热图画布'}
+        aria-label={props.mode === 'wipe' ? 'Wipe compare canvas, left/right arrow keys to nudge' : 'Difference heatmap canvas'}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -189,30 +189,30 @@ export function ReviewCompare(props: ReviewCompareProps) {
         }}
       />
       <div className="review-overlay-labels" aria-hidden="true">
-        <span className="review-label left">{props.baseLabel ?? '基准'}</span>
-        <span className="review-label right">{props.candidateLabel ?? '候选'}</span>
+        <span className="review-label left">{props.baseLabel ?? 'Base'}</span>
+        <span className="review-label right">{props.candidateLabel ?? 'Candidate'}</span>
       </div>
       <div className="review-badges" role="status">
         {props.validation ? (
           <>
             <span className={`review-badge ${protectOk ? 'ok' : 'bad'}`}>
-              保护区变化 {props.validation.protectedChangedPixels.toLocaleString()} px
-              {protectOk ? ' · 硬约束通过' : ' · 未通过'}
+              Keep-area changes {props.validation.protectedChangedPixels.toLocaleString()} px
+              {protectOk ? ' · hard limits passed' : ' · failed'}
             </span>
             <span className={`review-badge ${outsideOk ? 'ok' : 'bad'}`}>
-              编辑区外 {props.validation.outsideEditChangedPixels.toLocaleString()} px
+              Outside edit area {props.validation.outsideEditChangedPixels.toLocaleString()} px
             </span>
           </>
         ) : (
-          <span className="review-badge unknown">服务端未返回保护区像素报告</span>
+          <span className="review-badge unknown">The server returned no keep-area pixel report</span>
         )}
         {localDiff && props.mode === 'diff' && (
-          <span className="review-badge info">热图变化约 {localDiff.changed.toLocaleString()} px · 最大通道差 {localDiff.max}</span>
+          <span className="review-badge info">Heatmap changes ≈ {localDiff.changed.toLocaleString()} px · max channel delta {localDiff.max}</span>
         )}
       </div>
       {error && <div className="review-error" role="alert">{error}</div>}
-      {!ready && !error && <div className="review-loading">正在准备对比…</div>}
-      {props.onExit && <button type="button" className="compare-close review-exit" onClick={props.onExit}>退出对比</button>}
+      {!ready && !error && <div className="review-loading">Preparing comparison…</div>}
+      {props.onExit && <button type="button" className="compare-close review-exit" onClick={props.onExit}>Exit comparison</button>}
     </div>
   );
 }

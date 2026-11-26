@@ -57,7 +57,7 @@ function makeId(): string {
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '时间未知';
+  if (Number.isNaN(date.getTime())) return 'Time unknown';
   return new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
@@ -116,7 +116,7 @@ function AssetThumb({ projectId, asset, label }: { projectId: string; asset: str
     }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [projectId, asset]);
-  return url ? <img src={url} alt={label} /> : <span className="thumb-placeholder" title={failed ? `无法读取${label}` : `正在读取${label}`} aria-label={failed ? `无法读取${label}` : `正在读取${label}`}>{failed ? <><WarningCircle size={20} /><small>读取失败</small></> : <ImageSquare size={22} />}</span>;
+  return url ? <img src={url} alt={label} /> : <span className="thumb-placeholder" title={failed ? `Could not read ${label}` : `Reading ${label}`} aria-label={failed ? `Could not read ${label}` : `Reading ${label}`}>{failed ? <><WarningCircle size={20} /><small>Read failed</small></> : <ImageSquare size={22} />}</span>;
 }
 
 function RegionPreview({ imageUrl, region, width, height }: { imageUrl: string; region: Region; width: number; height: number }) {
@@ -146,7 +146,7 @@ function RegionPreview({ imageUrl, region, width, height }: { imageUrl: string; 
     image.src = imageUrl;
     return () => { active = false; image.onload = null; };
   }, [imageUrl, region, width, height]);
-  return <canvas className="region-preview" ref={canvas} width={240} height={144} aria-label={`${region.name}局部预览`} />;
+  return <canvas className="region-preview" ref={canvas} width={240} height={144} aria-label={`${region.name} local preview`} />;
 }
 
 function CapabilityLine({ label, available, reason, loading = false }: { label: string; available: boolean | null; reason?: string; loading?: boolean }) {
@@ -154,7 +154,7 @@ function CapabilityLine({ label, available, reason, loading = false }: { label: 
     <div className="capability-line">
       <span className={`capability-dot ${available ? 'is-ready' : ''} ${loading ? 'is-loading' : ''}`} />
       <span className="capability-label">{label}</span>
-      <span className={`capability-state ${available ? 'is-ready' : ''}`}>{loading ? '检测中' : available === null ? '读取失败' : available ? '可用' : '未配置'}</span>
+      <span className={`capability-state ${available ? 'is-ready' : ''}`}>{loading ? 'Checking' : available === null ? 'Read failed' : available ? 'Available' : 'Not configured'}</span>
       {reason && <small>{reason}</small>}
     </div>
   );
@@ -162,12 +162,12 @@ function CapabilityLine({ label, available, reason, loading = false }: { label: 
 
 function jobLabel(status: Job['status']): string {
   return {
-    queued: '排队中',
-    running: '正在执行',
-    reconciling: '正在核对结果',
-    candidate: '候选待验收',
-    failed: '执行失败',
-    cancelled: '已取消',
+    queued: 'Queued',
+    running: 'Running',
+    reconciling: 'Checking result',
+    candidate: 'Candidate awaiting review',
+    failed: 'Run failed',
+    cancelled: 'Cancelled',
   }[status];
 }
 
@@ -176,10 +176,10 @@ function validateImageSize(dataUrl: string, expectedWidth: number, expectedHeigh
     const image = new Image();
     image.onload = () => {
       if (image.naturalWidth !== expectedWidth || image.naturalHeight !== expectedHeight) {
-        reject(new Error(`候选图尺寸为 ${image.naturalWidth} × ${image.naturalHeight}，项目基准为 ${expectedWidth} × ${expectedHeight}。请导出同尺寸 PNG 再导入。`));
+        reject(new Error(`The candidate image is ${image.naturalWidth} × ${image.naturalHeight}, but the project base is ${expectedWidth} × ${expectedHeight}. Export a PNG at the same size and import it again.`));
       } else resolve();
     };
-    image.onerror = () => reject(new Error('无法解码这张候选图片，请检查文件格式。'));
+    image.onerror = () => reject(new Error('Couldn’t decode this candidate image; check the file format.'));
     image.src = dataUrl;
   });
 }
@@ -266,7 +266,7 @@ export default function App() {
   );
   const sourceVersion = currentProject?.versions.find(version => version.status === 'source') ?? null;
   const comparisonVersion = sourceVersion ?? currentProject?.versions.find(version => version.id === currentProject.baseVersionId) ?? null;
-  const comparisonLabel = sourceVersion ? '原图' : '当前基准';
+  const comparisonLabel = sourceVersion ? 'Original' : 'Current base';
   const displayUrl = currentProject && selectedVersion ? api.asset(currentProject.id, selectedVersion.asset) : '';
   const baseUrl = currentProject && comparisonVersion ? api.asset(currentProject.id, comparisonVersion.asset) : '';
   const hasActiveJobs = jobs.some(job => ['queued', 'running', 'reconciling'].includes(job.status));
@@ -289,7 +289,7 @@ export default function App() {
       setPendingJobs(getPendingJobSubmissions(projectId));
       setPendingJobsError('');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '待核对任务记录无法读取。';
+      const message = error instanceof Error ? error.message : 'Pending task record unreadable.';
       setPendingJobsError(message);
       notify('error', message);
     }
@@ -301,7 +301,7 @@ export default function App() {
       setPendingPlanJobs(getPendingPlanJobSubmissions(projectId));
       setPendingPlanJobsError('');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '计划任务幂等记录无法读取。';
+      const message = error instanceof Error ? error.message : 'Plan task idempotency record unreadable.';
       setPendingPlanJobsError(message);
       notify('error', message);
     }
@@ -316,7 +316,7 @@ export default function App() {
       if (currentProjectIdRef.current === projectId) setProjectPermissions(snapshot);
       return snapshot;
     } catch (error) {
-      const message = error instanceof Error ? error.message : '读取项目授权失败。';
+      const message = error instanceof Error ? error.message : 'Failed to read project grants.';
       if (currentProjectIdRef.current === projectId) setPermissionsError(message);
       throw error;
     } finally {
@@ -331,11 +331,11 @@ export default function App() {
     try {
       await api.createProjectGrant(currentProject.id, input);
       await refreshProjectPermissions(currentProject.id);
-      notify('success', input.purpose === 'analysis' ? '已创建当前照片的 Agent 分析授权。' : '已创建一次性 GPT Image 生成授权。');
+      notify('success', input.purpose === 'analysis' ? 'Created an agent analysis grant for this photo.' : 'Created a one-time GPT Image generation grant.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '创建项目授权失败。';
+      const message = error instanceof Error ? error.message : 'Failed to create project grant.';
       setPermissionsError(message);
-      notify('error', `创建授权失败：${message}`);
+      notify('error', `Failed to create grant: ${message}`);
     } finally {
       setPermissionCreating(false);
     }
@@ -349,11 +349,11 @@ export default function App() {
       await api.revokeProjectGrant(currentProject.id, grant.id);
       await refreshProjectPermissions(currentProject.id);
       if (selectedExecutionGrant?.grantId === grant.id) setSelectedExecutionGrant(null);
-      notify('success', '项目授权已手动撤销。');
+      notify('success', 'Project grant revoked.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '撤销项目授权失败。';
+      const message = error instanceof Error ? error.message : 'Failed to revoke project grant.';
       setPermissionsError(message);
-      notify('error', `撤销授权失败：${message}`);
+      notify('error', `Failed to revoke grant: ${message}`);
     } finally {
       setBusyGrantId(null);
     }
@@ -370,19 +370,19 @@ export default function App() {
         void api.getProjects().then(list => {
           if (live) setProjects(list);
         }).catch(error => {
-          if (live) notify('error', `读取项目列表失败：${error instanceof Error ? error.message : '未知错误'}`);
+          if (live) notify('error', `Failed to read project list: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }).finally(() => { if (live) setProjectsLoading(false); });
         void api.getCapabilities().then(caps => {
           if (live) { setCapabilities(caps); setCapabilitiesError(''); }
         }).catch(error => {
           if (live) {
-            const message = error instanceof Error ? error.message : '未知错误';
+            const message = error instanceof Error ? error.message : 'Unknown error';
             setCapabilitiesError(message);
-            notify('error', `读取本机能力失败：${message}`);
+            notify('error', `Failed to read local capabilities: ${message}`);
           }
         }).finally(() => { if (live) setCapabilitiesLoading(false); });
       } catch (error) {
-        if (live) setSessionError(error instanceof Error ? error.message : '无法连接本地服务。');
+        if (live) setSessionError(error instanceof Error ? error.message : 'Can’t connect to the local service.');
       } finally {
         if (live) setLoading(false);
       }
@@ -442,7 +442,7 @@ export default function App() {
 
   const loadProposal = async (projectId: string, proposalId: string) => {
     const proposal = await api.getProposal(projectId, proposalId);
-    if (proposal.projectId !== projectId) throw new Error('该建议不属于当前项目。');
+    if (proposal.projectId !== projectId) throw new Error('This proposal doesn’t belong to the current project.');
     rememberProposal(proposal);
     if (proposal.status === 'draft') enterProposalEditor(proposal);
     else setTab('collab');
@@ -469,8 +469,8 @@ export default function App() {
           setProposalError('');
         } else if (remote.revision !== active.revision || remote.status !== active.status) {
           setProposalError(remote.status === 'stale'
-            ? '项目基准或正式标注已变化。当前本地草稿已保留，但这份建议不能确认。'
-            : '服务端建议已有新修订。当前本地草稿已保留；保存前请核对修订冲突。');
+            ? 'The project base or annotations have changed. Your local draft is kept, but this proposal can’t be confirmed.'
+            : 'The server has a newer revision of this proposal. Your local draft is kept; check the revision conflict before saving.');
           setActiveProposal(current => current?.id === remote.id
             ? { ...current, status: remote.status, ...(remote.confirmation ? { confirmation: remote.confirmation } : {}) }
             : current);
@@ -478,7 +478,7 @@ export default function App() {
       }
       if (!active) setProposalError('');
     } catch (error) {
-      if (currentProjectIdRef.current === projectId) setProposalError(`读取建议失败：${error instanceof Error ? error.message : '未知错误'}`);
+      if (currentProjectIdRef.current === projectId) setProposalError(`Failed to read proposal: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       if (currentProjectIdRef.current === projectId) setProposalsLoading(false);
     }
@@ -492,14 +492,14 @@ export default function App() {
     const id = params.get('project');
     const proposalId = params.get('proposal');
     if (!id) return;
-    if (!/^[0-9a-f-]{36}$/i.test(id)) { notify('error', '项目链接无效。'); return; }
+    if (!/^[0-9a-f-]{36}$/i.test(id)) { notify('error', 'Invalid project link.'); return; }
     void api.getProject(id).then(async project => {
       replaceProject(project);
       if (proposalId) {
-        if (!/^[0-9a-f-]{36}$/i.test(proposalId)) throw new Error('建议链接无效。');
+        if (!/^[0-9a-f-]{36}$/i.test(proposalId)) throw new Error('Invalid proposal link.');
         await loadProposal(id, proposalId);
       }
-    }).catch(error => notify('error', `无法打开项目链接：${error instanceof Error ? error.message : '未知错误'}`));
+    }).catch(error => notify('error', `Can’t open project link: ${error instanceof Error ? error.message : 'Unknown error'}`));
   }, [sessionReady, replaceProject, notify]);
 
   useEffect(() => {
@@ -533,17 +533,17 @@ export default function App() {
       setTab('retouch');
       setJobs([]);
     } catch (error) {
-      notify('error', error instanceof Error ? error.message : '无法打开项目。');
+      notify('error', error instanceof Error ? error.message : 'Can’t open the project.');
     } finally {
       setBusy(null);
     }
   };
 
   const createFromPhoto = async (file: File, name?: string) => {
-    if (!file.type.startsWith('image/')) throw new Error('请选择 JPEG 或 PNG 照片。');
-    if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('当前首版仅接受 JPEG 和 PNG。');
+    if (!file.type.startsWith('image/')) throw new Error('Please choose a JPEG or PNG photo.');
+    if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('This version only accepts JPEG and PNG.');
     const imageDataUrl = await fileToDataUrl(file);
-    const projectName = (name ?? file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 120) || '未命名照片';
+    const projectName = (name ?? file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 120) || 'Untitled photo';
     const project = await api.createProject(projectName, imageDataUrl);
     replaceProject(project);
     setTab('retouch');
@@ -558,32 +558,32 @@ export default function App() {
     setFlash(null);
     try {
       await createFromPhoto(file);
-      notify('success', '照片已导入为本地项目。');
+      notify('success', 'Photo imported as a local project.');
     } catch (error) {
-      notify('error', error instanceof Error ? error.message : '照片导入失败。');
+      notify('error', error instanceof Error ? error.message : 'Photo import failed.');
     } finally {
       setBusy(null);
     }
   };
 
   const applyAnnotationJson = async (text: string) => {
-    if (dirty) throw new Error('当前有未保存标注，请先保存或明确放弃，再导入 JSON。');
-    if (activeProposal) throw new Error('请先退出建议审阅，再载入另一份 JSON。');
+    if (dirty) throw new Error('There are unsaved annotations. Save or discard them before importing JSON.');
+    if (activeProposal) throw new Error('Exit the proposal review before loading another JSON.');
     let document: AnnotationDocument | ProposalDocument;
-    try { document = JSON.parse(text); } catch { throw new Error('JSON 语法无效，请检查逗号与引号。'); }
-    if (!document || typeof document.projectId !== 'string') throw new Error('请选择 MaskCanvas 标注或计划 JSON；照片须已存在于当前工作区。');
+    try { document = JSON.parse(text); } catch { throw new Error('Invalid JSON syntax; check commas and quotes.'); }
+    if (!document || typeof document.projectId !== 'string') throw new Error('Choose a MaskCanvas annotation or plan JSON; the photo must already be in this workspace.');
     if (rebindJsonToCurrentPhoto && page === 'packages') {
-      if (!currentProject) throw new Error('请先导入或打开目标照片项目，再绑定外部 JSON。');
-      if (document.format !== 'maskcanvas.annotations' && document.format !== 'maskcanvas.proposal') throw new Error('仅支持 maskcanvas.annotations 或 maskcanvas.proposal JSON。');
+      if (!currentProject) throw new Error('Import or open the target photo project before binding outside JSON.');
+      if (document.format !== 'maskcanvas.annotations' && document.format !== 'maskcanvas.proposal') throw new Error('Only maskcanvas.annotations or maskcanvas.proposal JSON is supported.');
       const result = await api.rebindJson(currentProject.id, document);
       await openReboundProposal(result);
       setRebindJsonToCurrentPhoto(false);
-      const summary = `绑定完成，需要重新确认。来源项目 ${result.source.projectId.slice(0, 8)} / 基准 ${result.source.baseVersionId} / 修订 ${result.source.revision}；目标项目 ${result.target.projectId.slice(0, 8)} / 基准 ${result.target.baseVersionId} / 修订 ${result.target.revision}。`;
+      const summary = `Binding done; needs re-confirmation. Source project ${result.source.projectId.slice(0, 8)} / base ${result.source.baseVersionId} / revision ${result.source.revision}; target project ${result.target.projectId.slice(0, 8)} / base ${result.target.baseVersionId} / revision ${result.target.revision}.`;
       try {
         await refreshProjects();
         notify('success', summary);
       } catch (error) {
-        notify('info', `${summary} 最近项目列表刷新失败：${error instanceof Error ? error.message : '未知错误'}`);
+        notify('info', `${summary} Failed to refresh recent projects: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
       return;
     }
@@ -594,22 +594,22 @@ export default function App() {
       rememberProposal(proposal);
       enterProposalEditor(proposal);
       await refreshProjects();
-      notify('success', '计划 JSON 已作为新草稿载入；需要重新确认，未触发生成。');
+      notify('success', 'Plan JSON loaded as a new draft; it needs re-confirmation and no generation was triggered.');
       return;
     }
-    if (document.format !== 'maskcanvas.annotations') throw new Error('仅支持 maskcanvas.annotations 或 maskcanvas.proposal JSON。');
+    if (document.format !== 'maskcanvas.annotations') throw new Error('Only maskcanvas.annotations or maskcanvas.proposal JSON is supported.');
     const project = await api.importAnnotations(document);
     replaceProject(project); setTab('annotate'); await refreshProjects();
-    notify('success', 'JSON 标注已载入，请确认或调整；没有触发图像生成。');
+    notify('success', 'JSON annotations loaded; confirm or adjust them. No image generation was triggered.');
   };
 
   const openReboundProposal = async (result: RebindResult) => {
     if (!currentProject || result.imageMatched !== true || result.target.projectId !== currentProject.id || result.target.baseVersionId !== currentProject.baseVersionId) {
-      throw new Error('服务端返回的目标项目与当前照片状态不匹配，已停止载入，请刷新项目后重试。');
+      throw new Error('The target project returned by the server doesn’t match this photo’s state. Loading stopped; refresh the project and try again.');
     }
     const project = await api.getProject(result.target.projectId);
     if (project.baseVersionId !== result.target.baseVersionId || project.revision !== result.target.revision) {
-      throw new Error('重绑定期间目标照片或项目修订已变化。服务端已创建草稿，但本页未载入；请刷新项目并重新打开建议。');
+      throw new Error('The target photo or project revision changed during rebinding. The server created a draft but this page didn’t load it; refresh the project and reopen the proposal.');
     }
     replaceProject(project);
     rememberProposal(result.proposal);
@@ -621,16 +621,16 @@ export default function App() {
     if (!file) return;
     setBusy('import-annotations');
     try {
-      if (file.size > 16 * 1024 * 1024) throw new Error('标注 JSON 超过 16MB 限制。');
+      if (file.size > 16 * 1024 * 1024) throw new Error('Annotation JSON exceeds the 16 MB limit.');
       await applyAnnotationJson(await file.text());
-    } catch (error) { notify('error', error instanceof Error ? error.message : 'JSON 导入失败。'); }
+    } catch (error) { notify('error', error instanceof Error ? error.message : 'JSON import failed.'); }
     finally { setBusy(null); }
   };
 
   const pasteAnnotationJson = async () => {
     setBusy('import-annotations');
     try { await applyAnnotationJson(jsonImportText); }
-    catch (error) { notify('error', error instanceof Error ? error.message : 'JSON 导入失败。'); }
+    catch (error) { notify('error', error instanceof Error ? error.message : 'JSON import failed.'); }
     finally { setBusy(null); }
   };
 
@@ -639,21 +639,21 @@ export default function App() {
     setFlash(null);
     try {
       const response = await fetch('/demo-portrait.png');
-      if (!response.ok) throw new Error('合成示例图片尚未就绪，请改为导入自己的 JPEG 或 PNG。');
+      if (!response.ok) throw new Error('The demo photo isn’t ready yet; import your own JPEG or PNG instead.');
       const blob = await response.blob();
       const file = new File([blob], 'demo-portrait.png', { type: 'image/png' });
-      await createFromPhoto(file, '合成肖像 · 体验项目');
-      notify('success', '合成示例已通过导入接口创建为项目。');
+      await createFromPhoto(file, 'Demo portrait · sample project');
+      notify('success', 'Demo photo created as a project via the import API.');
     } catch (error) {
-      notify('error', error instanceof Error ? error.message : '合成示例导入失败。');
+      notify('error', error instanceof Error ? error.message : 'Demo photo import failed.');
     } finally {
       setBusy(null);
     }
   };
 
   const saveAnnotations = async (): Promise<Project> => {
-    if (activeProposal) throw new Error('当前正在审阅建议草稿；请使用“保存建议修改”，避免写入正式标注。');
-    if (!currentProject) throw new Error('请先打开一个项目。');
+    if (activeProposal) throw new Error('You’re reviewing a proposal draft; use “Save proposal changes” so the main annotations aren’t overwritten.');
+    if (!currentProject) throw new Error('Open a project first.');
     if (!dirty) return currentProject;
     setBusy('save');
     try {
@@ -662,13 +662,13 @@ export default function App() {
       setRegions(project.regions); resetHistory(project.regions, project.regions[0]?.id ?? null);
       savedRegionsRef.current = JSON.stringify(project.regions);
       setSelectedRegionId(id => project.regions.some(region => region.id === id) ? id : project.regions[0]?.id ?? null);
-      notify('success', '标注已保存到项目。');
+      notify('success', 'Annotations saved to the project.');
       return project;
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null;
       const message = apiError?.code.toLowerCase().includes('conflict') || apiError?.code.toLowerCase().includes('revision')
-        ? `保存冲突：${error instanceof Error ? error.message : '项目修订已变化。'} 本地修改仍保留在当前页面；请先重新载入最新项目后再继续。`
-        : error instanceof Error ? error.message : '标注保存失败。';
+        ? `Save conflict: ${error instanceof Error ? error.message : 'The project revision has changed.'} Your local changes are still on this page; reload the latest project before continuing.`
+        : error instanceof Error ? error.message : 'Failed to save annotations.';
       notify('error', message);
       throw error;
     } finally {
@@ -688,7 +688,7 @@ export default function App() {
       setProposalDraft(current => {
         if (!current) return current;
         const existing = current.suggestions.some(item => item.regionId === id);
-        if (update.kind === 'edit' && !existing) return { ...current, suggestions: [...current.suggestions, { regionId: id, reason: '用户新增编辑区域', enabled: true }] };
+        if (update.kind === 'edit' && !existing) return { ...current, suggestions: [...current.suggestions, { regionId: id, reason: 'User-added edit region', enabled: true }] };
         if (update.kind === 'keep' && existing) return { ...current, suggestions: current.suggestions.filter(item => item.regionId !== id) };
         return current;
       });
@@ -707,7 +707,7 @@ export default function App() {
   const addRegion = (kind: AnnotationKind) => {
     const next: Region = {
       id: makeId(),
-      name: kind === 'edit' ? `编辑区域 ${regions.filter(region => region.kind === 'edit').length + 1}` : `保护区域 ${regions.filter(region => region.kind === 'keep').length + 1}`,
+      name: kind === 'edit' ? `Edit region ${regions.filter(region => region.kind === 'edit').length + 1}` : `Keep region ${regions.filter(region => region.kind === 'keep').length + 1}`,
       kind,
       intent: '',
       feather: 0,
@@ -715,7 +715,7 @@ export default function App() {
     };
     const nextRegions = [...regions, next];
     setRegions(nextRegions);
-    if (activeProposal && kind === 'edit') setProposalDraft(current => current ? { ...current, suggestions: [...current.suggestions, { regionId: next.id, reason: '用户新增编辑区域', enabled: true }] } : current);
+    if (activeProposal && kind === 'edit') setProposalDraft(current => current ? { ...current, suggestions: [...current.suggestions, { regionId: next.id, reason: 'User-added edit region', enabled: true }] } : current);
     setSelectedRegionId(next.id);
     setAnnotationKind(kind);
     setTool('brush');
@@ -746,13 +746,13 @@ export default function App() {
 
   const undoAnnotate = () => {
     const snapshot = annotateHistoryRef.current?.undo();
-    if (!snapshot) { notify('info', '没有可撤销的标注步骤。'); return; }
+    if (!snapshot) { notify('info', 'Nothing to undo.'); return; }
     applyHistorySnapshot(snapshot);
   };
 
   const redoAnnotate = () => {
     const snapshot = annotateHistoryRef.current?.redo();
-    if (!snapshot) { notify('info', '没有可重做的标注步骤。'); return; }
+    if (!snapshot) { notify('info', 'Nothing to redo.'); return; }
     applyHistorySnapshot(snapshot);
   };
 
@@ -773,7 +773,7 @@ export default function App() {
     }
     const next: Region = {
       id: makeId(),
-      name: `${kind === 'edit' ? '编辑' : '保护'}区域 ${regions.filter(region => region.kind === kind).length + 1}`,
+      name: `${kind === 'edit' ? 'Edit' : 'Keep'} region ${regions.filter(region => region.kind === kind).length + 1}`,
       kind,
       intent: '',
       feather: 0,
@@ -781,7 +781,7 @@ export default function App() {
     };
     const nextRegions = [...regions, next];
     setRegions(nextRegions);
-    if (activeProposal && kind === 'edit') setProposalDraft(current => current ? { ...current, suggestions: [...current.suggestions, { regionId: next.id, reason: '用户新增编辑区域', enabled: true }] } : current);
+    if (activeProposal && kind === 'edit') setProposalDraft(current => current ? { ...current, suggestions: [...current.suggestions, { regionId: next.id, reason: 'User-added edit region', enabled: true }] } : current);
     setSelectedRegionId(next.id);
     setAnnotationKind(kind);
     pushHistory(nextRegions, next.id);
@@ -798,18 +798,18 @@ export default function App() {
   const applyMorphology = (op: MorphOp) => {
     if (!currentProject || !selectedRegion || proposalReadOnly) return;
     if (!selectedRegion.shapes.length && op !== 'invert') {
-      notify('info', '当前区域还没有形状，无法扩张或收缩。');
+      notify('info', 'This region has no shape yet, so it can’t grow or shrink.');
       return;
     }
     const result = morphRegionShapes(selectedRegion, currentProject.width, currentProject.height, op, morphRadius);
     updateRegion(selectedRegion.id, { shapes: result.shapes });
     setShowMasks(true);
     if (result.empty) {
-      notify('info', op === 'contract' ? '收缩后选区已清空。' : '形态学结果为空。');
+      notify('info', op === 'contract' ? 'The selection is empty after shrinking.' : 'The morphology result is empty.');
       return;
     }
-    const label = op === 'expand' ? '扩张' : op === 'contract' ? '收缩' : '反选';
-    notify('success', `${label}完成：${result.beforePixels.toLocaleString()} → ${result.afterPixels.toLocaleString()} px（半径 ${morphRadius}）。`);
+    const label = op === 'expand' ? 'Grow' : op === 'contract' ? 'Shrink' : 'Invert';
+    notify('success', `${label} done: ${result.beforePixels.toLocaleString()} → ${result.afterPixels.toLocaleString()} px (radius ${morphRadius}).`);
   };
 
   const importCandidate = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -819,7 +819,7 @@ export default function App() {
     setBusy('candidate');
     setFlash(null);
     try {
-      if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('候选图必须是 JPEG 或 PNG。');
+      if (!['image/jpeg', 'image/png'].includes(file.type)) throw new Error('The candidate image must be JPEG or PNG.');
       const imageDataUrl = await fileToDataUrl(file);
       await validateImageSize(imageDataUrl, currentProject.width, currentProject.height);
       const saved = dirty ? await saveAnnotations() : currentProject;
@@ -838,12 +838,12 @@ export default function App() {
       setIsComparing(false);
       await refreshProjects();
       if (created?.validation) {
-        notify(created.validation.passed ? 'success' : 'error', `候选范围检查${created.validation.passed ? '通过' : '未通过'}。这是像素范围报告，不代表视觉质量通过。`);
+        notify(created.validation.passed ? 'success' : 'error', `Candidate scope check ${created.validation.passed ? 'passed' : 'failed'}. This is a pixel-scope report, not a visual quality pass.`);
       } else {
-        notify('info', '候选已导入，服务端尚未返回像素范围检查报告。');
+        notify('info', 'Candidate imported; the server hasn’t returned a pixel scope report yet.');
       }
     } catch (error) {
-      notify('error', error instanceof Error ? error.message : '候选导入失败。');
+      notify('error', error instanceof Error ? error.message : 'Candidate import failed.');
     } finally {
       setBusy(null);
     }
@@ -855,19 +855,19 @@ export default function App() {
     try {
       const project = await api.rejectVersion(currentProject.id, currentProject.revision, version.id);
       setCurrentProject(project);
-      notify('success', '候选已拒绝，图像与历史仍保留，当前基准未改变。');
-    } catch (error) { notify('error', error instanceof Error ? error.message : '拒绝候选失败。'); }
+      notify('success', 'Candidate rejected; the image and history are kept and the base is unchanged.');
+    } catch (error) { notify('error', error instanceof Error ? error.message : 'Failed to reject candidate.'); }
     finally { setBusy(null); }
   };
 
   const acceptCandidate = async (version: Version) => {
     if (!currentProject || activeProposal) return;
     if (dirty) {
-      notify('error', '当前有未保存标注。保存会更新修订，使此候选不再对应当前标注；请先放弃本地改动，或重新导入候选后再接受。');
+      notify('error', 'There are unsaved annotations. Saving bumps the revision so this candidate no longer matches; discard local changes, or re-import the candidate, before accepting.');
       return;
     }
     if (version.annotationRevision !== currentProject.revision || version.baseVersionId !== currentProject.baseVersionId) {
-      notify('error', '候选对应的基准或标注修订已经过期；请按当前标注重新导入候选。');
+      notify('error', 'The candidate’s base or annotation revision is out of date; re-import it against the current annotations.');
       return;
     }
     setBusy('accept');
@@ -878,9 +878,9 @@ export default function App() {
       setTab('retouch');
       setIsComparing(false);
       await refreshProjects();
-      notify('success', '候选已设为接受版本。');
+      notify('success', 'Candidate set as the accepted version.');
     } catch (error) {
-      notify('error', error instanceof Error ? error.message : '接受候选失败。');
+      notify('error', error instanceof Error ? error.message : 'Failed to accept candidate.');
     } finally {
       setBusy(null);
     }
@@ -899,7 +899,7 @@ export default function App() {
       const currentActive = activeProposalRef.current;
       const stillSameConfirmedPlan = currentActive?.status === 'confirmed' && currentActive.id === candidateJob.proposalId && currentActive.confirmation?.id === candidateJob.confirmationId;
       if (currentProjectIdRef.current !== projectId || currentActive && !stillSameConfirmedPlan || draftDirtyRef.current) return;
-      if (!project.versions.some(version => version.id === candidateJob.versionId)) throw new Error('计划任务报告了候选版本，但项目读取中尚未包含该资产。');
+      if (!project.versions.some(version => version.id === candidateJob.versionId)) throw new Error('The plan task reported a candidate version, but the project doesn’t include that asset yet.');
       surfacedPlanCandidatesRef.current.add(candidateJob.id);
       setCurrentProject(project);
       setRegions(project.regions); resetHistory(project.regions, project.regions[0]?.id ?? null);
@@ -915,10 +915,10 @@ export default function App() {
       setTab('retouch');
       let projectListNotice = '';
       try { await refreshProjects(); }
-      catch (listError) { projectListNotice = `最近项目列表未能更新：${listError instanceof Error ? listError.message : '未知错误'}。`; }
-      notify(projectListNotice ? 'info' : 'success', `已载入计划生成的合并候选。请检查范围报告与照片效果后再决定是否接受。${projectListNotice}`);
+      catch (listError) { projectListNotice = `Recent projects list couldn’t be refreshed: ${listError instanceof Error ? listError.message : 'Unknown error'}.`; }
+      notify(projectListNotice ? 'info' : 'success', `Loaded the merged candidate from the plan. Check the scope report and the photo before accepting. ${projectListNotice}`);
     } catch (error) {
-      notify('error', `读取计划合并候选失败：${error instanceof Error ? error.message : '未知错误'}`);
+      notify('error', `Failed to read the plan’s merged candidate: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       surfacingPlanCandidatesRef.current.delete(candidateJob.id);
     }
@@ -931,7 +931,7 @@ export default function App() {
       setJobs(result);
       await showMergedPlanCandidate(result);
     } catch (error) {
-      notify('error', `读取本地任务失败：${error instanceof Error ? error.message : '未知错误'}`);
+      notify('error', `Failed to read local tasks: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }, [currentProject, notify, showMergedPlanCandidate]);
 
@@ -945,7 +945,7 @@ export default function App() {
         setJobs(result);
         await showMergedPlanCandidate(result);
       } catch (error) {
-        if (live) notify('error', `读取确认计划任务失败：${error instanceof Error ? error.message : '未知错误'}`);
+        if (live) notify('error', `Failed to read confirmed plan tasks: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
     };
     void loadPlanJobs();
@@ -964,7 +964,7 @@ export default function App() {
           await showMergedPlanCandidate(result);
         }
       } catch (error) {
-        if (live) notify('error', `读取本地任务失败：${error instanceof Error ? error.message : '未知错误'}`);
+        if (live) notify('error', `Failed to read local tasks: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
     };
     void load();
@@ -974,7 +974,7 @@ export default function App() {
 
   const startLocalJob = async () => {
     if (activeProposal) {
-      notify('error', '建议草稿不能直接提交生成；先确认计划，再由 Agent 按确认记录续跑。');
+      notify('error', 'A proposal draft can’t be submitted for generation; confirm the plan first and the agent continues from the confirmation record.');
       return;
     }
     if (!currentProject || !selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length) return;
@@ -986,7 +986,7 @@ export default function App() {
       setPendingJobs(unresolved);
       if (unresolved.length) {
         setTab('jobs');
-        notify('info', '已有任务提交状态待核对。先用任务页的原幂等键核对，避免重复生成。');
+        notify('info', 'A task submission is pending verification. Verify it with the original idempotency key on the Tasks tab to avoid duplicate generation.');
         return;
       }
       const saved = dirty ? await saveAnnotations() : currentProject;
@@ -994,7 +994,7 @@ export default function App() {
       refreshPendingJobs(saved.id);
       setJobs(current => [job, ...current.filter(item => item.id !== job.id)]);
       setTab('jobs');
-      notify('success', '本地任务已提交；状态将从服务端查询。');
+      notify('success', 'Local task submitted; status will be fetched from the server.');
     } catch (error) {
       let pending: PendingJobSubmission[] = [];
       try {
@@ -1002,16 +1002,16 @@ export default function App() {
         setPendingJobs(pending);
         setPendingJobsError('');
       } catch (storageError) {
-        const message = storageError instanceof Error ? storageError.message : '待核对任务记录无法读取。';
+        const message = storageError instanceof Error ? storageError.message : 'Pending task record unreadable.';
         setPendingJobsError(message);
         notify('error', message);
         return;
       }
       if (pending.length) {
         setTab('jobs');
-        notify('error', `任务提交状态待核对：${error instanceof Error ? error.message : '连接中断'}。原幂等键已保存在本次浏览器会话；核对时会复用，不会自动换键或创建第二个任务。`);
+        notify('error', `Task submission pending verification: ${error instanceof Error ? error.message : 'connection interrupted'}. The original idempotency key is saved for this browser session; verification reuses it and never switches keys or creates a second task.`);
       } else {
-        notify('error', error instanceof Error ? error.message : '本地任务提交失败。');
+        notify('error', error instanceof Error ? error.message : 'Local task submission failed.');
       }
     } finally {
       setBusy(null);
@@ -1028,7 +1028,7 @@ export default function App() {
         setJobs(current => [job, ...current.filter(item => item.id !== job.id)]);
         setTab('jobs');
       }
-      notify('success', `服务端已确认同一幂等请求（任务 ${job.id.slice(0, 8)}）；不会重复创建任务。`);
+      notify('success', `The server confirmed the same idempotent request (task ${job.id.slice(0, 8)}); no duplicate task will be created.`);
     } catch (error) {
       let stillPending = false;
       try {
@@ -1036,13 +1036,13 @@ export default function App() {
         setPendingJobs(pending);
         stillPending = pending.some(item => item.idempotencyKey === submission.idempotencyKey);
       } catch (storageError) {
-        const message = storageError instanceof Error ? storageError.message : '待核对任务记录无法读取。';
+        const message = storageError instanceof Error ? storageError.message : 'Pending task record unreadable.';
         setPendingJobsError(message);
         notify('error', message);
         return;
       }
-      if (stillPending) notify('error', `任务仍待核对：${error instanceof Error ? error.message : '服务端暂未确认'}。下一次核对仍使用原幂等键。`);
-      else notify('error', `服务端已明确拒绝该任务：${error instanceof Error ? error.message : '任务未提交'}。待核对记录已清除。`);
+      if (stillPending) notify('error', `Task still pending verification: ${error instanceof Error ? error.message : 'not yet confirmed by the server'}. The next check will reuse the original idempotency key.`);
+      else notify('error', `The server explicitly rejected this task: ${error instanceof Error ? error.message : 'task not submitted'}. The pending record has been cleared.`);
     } finally {
       setBusy(null);
     }
@@ -1051,19 +1051,19 @@ export default function App() {
   const selectProposal = async (proposalId: string) => {
     if (!currentProject) return;
     if (activeProposal && activeProposal.id !== proposalId) {
-      notify('error', '请先退出当前建议审阅，再打开另一份建议，避免画布显示与列表选择混淆。');
+      notify('error', 'Exit the current proposal review before opening another proposal, so the canvas and list selection stay in sync.');
       return;
     }
     setBusy('proposal-load');
     setProposalError('');
     try {
       const proposal = await api.getProposal(currentProject.id, proposalId);
-      if (proposal.projectId !== currentProject.id) throw new Error('该建议不属于当前项目。');
+      if (proposal.projectId !== currentProject.id) throw new Error('This proposal doesn’t belong to the current project.');
       rememberProposal(proposal);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '无法读取建议。';
-      setProposalError(`读取建议失败：${message}`);
-      notify('error', `读取建议失败：${message}`);
+      const message = error instanceof Error ? error.message : 'Could not read the proposal.';
+      setProposalError(`Failed to read proposal: ${message}`);
+      notify('error', `Failed to read proposal: ${message}`);
     } finally {
       setBusy(null);
     }
@@ -1071,19 +1071,19 @@ export default function App() {
 
   const startProposalEditing = (proposal: EditProposal) => {
     if (dirty && !activeProposal) {
-      notify('error', '正式标注有未保存修改。请先保存或明确放弃，再进入建议审阅。');
+      notify('error', 'The annotations have unsaved changes. Save or discard them before reviewing a proposal.');
       return;
     }
     if (activeProposal && activeProposal.id !== proposal.id && dirty) {
-      notify('error', '当前建议有未保存修改。先保存或退出并明确放弃，再切换。');
+      notify('error', 'This proposal has unsaved changes. Save, or exit and discard, before switching.');
       return;
     }
     enterProposalEditor(proposal);
   };
 
   const saveProposalChanges = async (quiet = false): Promise<EditProposal> => {
-    if (!currentProject || !activeProposal || !proposalDraft) throw new Error('请先载入一份可编辑的建议。');
-    if (activeProposal.status !== 'draft') throw new Error('此建议已过期或已确认，不能继续修改。');
+    if (!currentProject || !activeProposal || !proposalDraft) throw new Error('Load an editable proposal first.');
+    if (activeProposal.status !== 'draft') throw new Error('This proposal is stale or already confirmed and can’t be edited.');
     const body = {
       revision: activeProposal.revision,
       title: proposalDraft.title,
@@ -1102,13 +1102,13 @@ export default function App() {
       savedProposalDraftRef.current = proposalSnapshotFor(fields, updated.regions);
       rememberProposal(updated);
       setProposalError('');
-      if (!quiet) notify('success', '建议修改已保存为草稿，正式标注尚未改变。');
+      if (!quiet) notify('success', 'Proposal changes saved as a draft; the main annotations are unchanged.');
       return updated;
     } catch (error) {
       const apiError = error instanceof ApiError ? error : null;
       const conflict = apiError?.code.toLowerCase().includes('conflict') || apiError?.code.toLowerCase().includes('revision');
-      const message = error instanceof Error ? error.message : '建议保存失败。';
-      const detail = conflict ? `保存冲突：${message} 当前画布草稿仍保留；刷新建议后核对服务端修订。` : `保存建议失败：${message} 当前画布草稿仍保留。`;
+      const message = error instanceof Error ? error.message : 'Failed to save the proposal.';
+      const detail = conflict ? `Save conflict: ${message} The canvas draft is kept; refresh the proposal to check the server revision.` : `Failed to save the proposal: ${message} The canvas draft is kept.`;
       setProposalError(detail);
       if (!quiet) notify('error', detail);
       throw error;
@@ -1120,7 +1120,7 @@ export default function App() {
   const cancelProposal = async (proposal: EditProposal) => {
     if (!currentProject) return;
     if (activeProposal?.id === proposal.id && dirty) {
-      notify('error', '此建议有未保存修改。先保存或明确放弃，再取消建议。');
+      notify('error', 'This proposal has unsaved changes. Save or discard them before cancelling it.');
       return;
     }
     setBusy('proposal-cancel');
@@ -1136,11 +1136,11 @@ export default function App() {
         savedRegionsRef.current = JSON.stringify(currentProject.regions);
         setSelectedRegionId(currentProject.regions[0]?.id ?? null);
       }
-      notify('success', '建议已取消；正式标注未改变。');
+      notify('success', 'Proposal cancelled; the main annotations are unchanged.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '取消建议失败。';
-      setProposalError(`取消建议失败：${message}`);
-      notify('error', `取消建议失败：${message}`);
+      const message = error instanceof Error ? error.message : 'Failed to cancel the proposal.';
+      setProposalError(`Failed to cancel the proposal: ${message}`);
+      notify('error', `Failed to cancel the proposal: ${message}`);
     } finally {
       setBusy(null);
     }
@@ -1181,11 +1181,11 @@ export default function App() {
       setShowMasks(true);
       setTab('annotate');
       setProposalExitPrompt(false);
-      notify(discard ? 'info' : 'success', discard ? '已放弃本页未保存的建议改动，正式标注保持原样。' : '已退出建议并载入最新正式标注。');
+      notify(discard ? 'info' : 'success', discard ? 'Discarded the unsaved proposal changes on this page; the main annotations are unchanged.' : 'Exited the proposal and loaded the latest annotations.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '无法退出建议。';
-      setProposalError(`退出建议失败：${message} 当前建议草稿仍留在页面。`);
-      notify('error', `退出建议失败：${message} 当前建议草稿仍留在页面。`);
+      const message = error instanceof Error ? error.message : 'Could not exit the proposal.';
+      setProposalError(`Failed to exit the proposal: ${message} The proposal draft is still on the page.`);
+      notify('error', `Failed to exit the proposal: ${message} The proposal draft is still on the page.`);
     } finally {
       setBusy(null);
     }
@@ -1199,7 +1199,7 @@ export default function App() {
   const confirmProposal = async () => {
     if (!currentProject || !activeProposal || !proposalDraft) return;
     if (activeProposal.status !== 'draft') {
-      notify('error', '此建议已过期或已处理，不能确认。');
+      notify('error', 'This proposal is stale or already handled and can’t be confirmed.');
       return;
     }
     setBusy('proposal-confirm');
@@ -1214,7 +1214,7 @@ export default function App() {
         setActiveProposal(current => current?.id === saved.id ? { ...current, status: 'stale' } : current);
         const stale = { ...saved, status: 'stale' as const };
         rememberProposal(stale);
-        throw new Error('正式项目已发生变化。这份建议已失效，请让 Agent 基于当前修订重新创建。');
+        throw new Error('The project has changed, so this proposal is out of date. Ask the agent to recreate it from the current revision.');
       }
       const confirmed = await api.confirmProposal(currentProject.id, saved.id, saved.revision, freshProject.revision);
       const fields = proposalPayload(confirmed);
@@ -1227,8 +1227,8 @@ export default function App() {
       try {
         updatedProject = await api.getProject(currentProject.id);
       } catch (readbackError) {
-        setProposalError(`计划已确认（${confirmed.confirmation?.id ?? '已记录'}），但无法读取更新后的正式项目：${readbackError instanceof Error ? readbackError.message : '未知错误'}。当前画布保留确认快照，请退出建议后重试读取。`);
-        notify('error', `计划已确认，但正式项目读取失败。确认编号：${confirmed.confirmation?.id ?? '服务端未返回编号'}。`);
+        setProposalError(`Plan confirmed (${confirmed.confirmation?.id ?? 'recorded'}), but the updated project could not be read: ${readbackError instanceof Error ? readbackError.message : 'Unknown error'}. The canvas keeps the confirmed snapshot; exit the proposal and try reloading.`);
+        notify('error', `Plan confirmed, but the project could not be read. Confirmation ID: ${confirmed.confirmation?.id ?? 'no ID returned by the server'}.`);
         return;
       }
       setCurrentProject(updatedProject);
@@ -1241,12 +1241,12 @@ export default function App() {
       setProposalError('');
       let projectListNotice = '';
       try { await refreshProjects(); }
-      catch (listError) { projectListNotice = `项目列表未能更新：${listError instanceof Error ? listError.message : '未知错误'}。`; }
-      notify(projectListNotice ? 'info' : 'success', `计划已确认，Agent 可继续执行。确认编号：${confirmed.confirmation?.id ?? '服务端未返回编号'}。${projectListNotice}`);
+      catch (listError) { projectListNotice = `Project list could not be refreshed: ${listError instanceof Error ? listError.message : 'Unknown error'}.`; }
+      notify(projectListNotice ? 'info' : 'success', `Plan confirmed; the agent can continue. Confirmation ID: ${confirmed.confirmation?.id ?? 'no ID returned by the server'}. ${projectListNotice}`);
     } catch (error) {
-      const message = error instanceof Error ? error.message : '计划确认失败。';
-      setProposalError(`确认计划失败：${message} 草稿仍保留。`);
-      notify('error', `确认计划失败：${message} 草稿仍保留。`);
+      const message = error instanceof Error ? error.message : 'Plan confirmation failed.';
+      setProposalError(`Failed to confirm the plan: ${message} The draft is kept.`);
+      notify('error', `Failed to confirm the plan: ${message} The draft is kept.`);
     } finally {
       setBusy(null);
     }
@@ -1256,11 +1256,11 @@ export default function App() {
     if (!currentProject) return;
     const proposal = activeProposal ?? proposals.find(item => item.id === selectedProposalId) ?? null;
     if (!proposal || proposal.status !== 'confirmed' || !proposal.confirmation) {
-      setPlanExecutionError('只有服务端记录为已确认的建议才能执行。');
+      setPlanExecutionError('Only proposals the server has recorded as confirmed can be executed.');
       return;
     }
     if (dirty) {
-      setPlanExecutionError('存在未保存修改。请先保存或放弃当前改动，再执行确认快照。');
+      setPlanExecutionError('There are unsaved changes. Save or discard them before running the confirmed snapshot.');
       return;
     }
     setBusy('plan-job');
@@ -1269,13 +1269,13 @@ export default function App() {
       const latestProposal = await api.getProposal(currentProject.id, proposal.id);
       rememberProposal(latestProposal);
       if (latestProposal.status !== 'confirmed' || !latestProposal.confirmation || latestProposal.confirmation.id !== proposal.confirmation.id) {
-        throw new Error(latestProposal.status === 'stale' ? '建议已过期，不能执行。' : '服务端确认状态或确认编号已变化，请刷新并核对后再执行。');
+        throw new Error(latestProposal.status === 'stale' ? 'The proposal is stale and can’t be executed.' : 'The server’s confirmation status or ID has changed; refresh and review before running.');
       }
-      if (latestProposal.backend !== proposal.backend) throw new Error('已确认计划的处理后端已变化，请刷新后重新核对。');
+      if (latestProposal.backend !== proposal.backend) throw new Error('The processing backend for this confirmed plan has changed; refresh and review again.');
 
       const freshProject = await api.getProject(currentProject.id);
-      if (freshProject.revision !== latestProposal.confirmation.projectRevision) throw new Error('正式项目修订已变化，这份确认已不能用于执行。');
-      if (draftDirtyRef.current) throw new Error('执行前检测到本地改动，请先保存或放弃后再试。');
+      if (freshProject.revision !== latestProposal.confirmation.projectRevision) throw new Error('The project revision changed, so this confirmation can no longer be executed.');
+      if (draftDirtyRef.current) throw new Error('Local changes detected before running; save or discard them and try again.');
 
       // Return the canvas to the formal, confirmed annotation snapshot before
       // showing jobs or refreshing a completed candidate.
@@ -1294,28 +1294,28 @@ export default function App() {
       if (latestProposal.backend === 'gpt' && !existing) {
         grantId = pendingPlanJobs.find(item => item.projectId === currentProject.id && item.proposalId === latestProposal.id && item.confirmationId === latestProposal.confirmation?.id)?.grantId
           ?? (selectedExecutionGrant?.proposalId === latestProposal.id ? selectedExecutionGrant.grantId : undefined);
-        if (!hasPendingSubmission && !gptTargetMatchesConfirmation) throw new Error(capabilities?.gpt.reason || '此确认计划的远端处理目的地或模型已变化，不能执行。');
-        if (!grantId) throw new Error('请选择一项匹配此确认计划的有效 GPT generation 授权。');
-        if (!hasPendingSubmission && !matchingGptGrants.some(grant => grant.id === grantId)) throw new Error('所选 GPT 授权已撤销、过期、额度耗尽或不匹配当前照片/目的地，请刷新授权后重新选择。');
+        if (!hasPendingSubmission && !gptTargetMatchesConfirmation) throw new Error(capabilities?.gpt.reason || 'The remote destination or model for this confirmed plan changed, so it can’t run.');
+        if (!grantId) throw new Error('Choose a valid GPT generation grant that matches this confirmed plan.');
+        if (!hasPendingSubmission && !matchingGptGrants.some(grant => grant.id === grantId)) throw new Error('The selected GPT grant is revoked, expired, used up, or doesn’t match this photo/destination. Refresh grants and choose again.');
       }
-      if (!existing && latestProposal.backend === 'qwen' && !capabilities?.qwen.available && !hasPendingSubmission) throw new Error(capabilities?.qwen.reason || capabilitiesError || '本地 Qwen 当前不可用。');
+      if (!existing && latestProposal.backend === 'qwen' && !capabilities?.qwen.available && !hasPendingSubmission) throw new Error(capabilities?.qwen.reason || capabilitiesError || 'Local Qwen is currently unavailable.');
       const job = existing ?? await api.createPlanJob(currentProject.id, latestProposal.id, latestProposal.confirmation.id, grantId);
       if (selectedExecutionGrant?.proposalId === latestProposal.id) setSelectedExecutionGrant(null);
       setJobs(current => [job, ...current.filter(item => item.id !== job.id)]);
       refreshPendingPlanJobs(currentProject.id);
       setPlanExecutionError('');
       setTab('jobs');
-      notify('success', existing ? '已载入这份确认计划的既有任务，不会重复提交。' : '计划任务已提交；后续重试将复用相同幂等键。');
+      notify('success', existing ? 'Loaded the existing task for this confirmed plan; it won’t be resubmitted.' : 'Plan task submitted; retries will reuse the same idempotency key.');
     } catch (error) {
-      const message = error instanceof Error ? error.message : '计划任务提交失败。';
+      const message = error instanceof Error ? error.message : 'Plan task submission failed.';
       let retryNote = '';
       try {
         const pending = getPendingPlanJobSubmissions(currentProject.id).find(item => item.proposalId === proposal.id && item.confirmationId === proposal.confirmation?.id);
-        if (pending) retryNote = ` 可使用原幂等键${pending.grantId ? '和原授权' : ''}继续核对，不会替换。`;
+        if (pending) retryNote = ` You can keep verifying with the original idempotency key ${pending.grantId ? 'and the original grant' : ''}; nothing will be replaced.`;
       } catch { /* The storage error is already surfaced by the original request. */ }
       setPlanExecutionError(`${message}${retryNote}`);
       refreshPendingPlanJobs(currentProject.id);
-      notify('error', `计划执行未能确认：${message}${retryNote}`);
+      notify('error', `Plan execution could not be confirmed: ${message}${retryNote}`);
     } finally {
       setBusy(null);
     }
@@ -1327,7 +1327,7 @@ export default function App() {
   };
 
   const annotationText = async () => {
-    if (!currentProject) throw new Error('请先打开照片项目。');
+    if (!currentProject) throw new Error('Open a photo project first.');
     const saved = dirty ? await saveAnnotations() : currentProject;
     return JSON.stringify(await api.getAnnotations(saved.id), null, 2);
   };
@@ -1335,25 +1335,25 @@ export default function App() {
   const showAnnotationJson = async () => {
     setMenuOpen(false); setBusy('annotations');
     try { setJsonText(await annotationText()); setJsonDialogType('annotations'); setJsonDialog(true); }
-    catch (error) { notify('error', error instanceof Error ? error.message : '读取 JSON 失败。'); }
+    catch (error) { notify('error', error instanceof Error ? error.message : 'Failed to read JSON.'); }
     finally { setBusy(null); }
   };
 
   const copyAnnotationJson = async () => {
     try {
       await navigator.clipboard.writeText(jsonText);
-      notify('success', jsonDialogType === 'proposal' ? '计划 JSON 已复制；确认信息仅供查询，不会授予执行权限。' : '标注 JSON 已复制，可直接交给 Agent。');
-    } catch { notify('error', '浏览器未允许剪贴板访问，请在文本框内全选复制。'); }
+      notify('success', jsonDialogType === 'proposal' ? 'Plan JSON copied. Confirmation info is for lookup only and grants no execution rights.' : 'Annotation JSON copied; you can hand it straight to an agent.');
+    } catch { notify('error', 'The browser blocked clipboard access; select all in the text box and copy.'); }
   };
 
   const copyProposalDocument = async () => {
     if (!currentProject) return;
     let proposal = activeProposal ?? proposals.find(item => item.id === selectedProposalId) ?? null;
-    if (!proposal) { notify('error', '请先选择一份建议。'); return; }
+    if (!proposal) { notify('error', 'Select a proposal first.'); return; }
     setBusy('proposal-document');
     try {
       if (activeProposal && dirty) {
-        if (activeProposal.status !== 'draft') throw new Error('此建议已处理，不能保存本地改动后导出。');
+        if (activeProposal.status !== 'draft') throw new Error('This proposal has already been handled; local changes can’t be saved before export.');
         proposal = await saveProposalChanges(true);
         setBusy('proposal-document');
       }
@@ -1363,13 +1363,13 @@ export default function App() {
       setJsonDialogType('proposal');
       try {
         await navigator.clipboard.writeText(text);
-        notify('success', '计划 JSON 已复制。确认信息只用于查询，不会在导入时授权执行。');
+        notify('success', 'Plan JSON copied. Confirmation info is for lookup only and never authorises execution on import.');
       } catch {
         setJsonDialog(true);
-        notify('info', '剪贴板不可用，已打开计划 JSON，可在文本框中全选复制。');
+        notify('info', 'Clipboard unavailable; the plan JSON is open, select all in the text box to copy.');
       }
     } catch (error) {
-      notify('error', `计划 JSON 准备失败：${error instanceof Error ? error.message : '未知错误'}`);
+      notify('error', `Failed to prepare plan JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setBusy(null);
     }
@@ -1386,19 +1386,19 @@ export default function App() {
         link.href = url; link.download = `${safeFilename(currentProject.name)}.maskcanvas.json`; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      notify('success', kind === 'export' ? 'PNG 已导出。' : '标注 JSON 已导出，不包含图片字节。');
-    } catch (error) { notify('error', error instanceof Error ? error.message : '导出失败。'); }
+      notify('success', kind === 'export' ? 'PNG exported.' : 'Annotation JSON exported (no image bytes included).');
+    } catch (error) { notify('error', error instanceof Error ? error.message : 'Export failed.'); }
     finally { setBusy(null); }
   };
 
   const currentToolButtons = [
-    { id: 'select' as Tool, label: '选择', shortcut: 'V', icon: Cursor },
-    { id: 'brush' as Tool, label: '画笔', shortcut: 'B', icon: PaintBrush },
-    { id: 'erase' as Tool, label: '擦除', shortcut: 'E', icon: Eraser },
-    { id: 'rect' as Tool, label: '矩形', shortcut: 'R', icon: Rectangle },
-    { id: 'magnetic' as Tool, label: '套索', shortcut: 'L', icon: Magnet },
-    { id: 'suggest' as Tool, label: '建议', shortcut: 'G', icon: MagicWand },
-    { id: 'move' as Tool, label: '移动', shortcut: 'H', icon: Hand },
+    { id: 'select' as Tool, label: 'Select', shortcut: 'V', icon: Cursor },
+    { id: 'brush' as Tool, label: 'Brush', shortcut: 'B', icon: PaintBrush },
+    { id: 'erase' as Tool, label: 'Erase', shortcut: 'E', icon: Eraser },
+    { id: 'rect' as Tool, label: 'Rectangle', shortcut: 'R', icon: Rectangle },
+    { id: 'magnetic' as Tool, label: 'Lasso', shortcut: 'L', icon: Magnet },
+    { id: 'suggest' as Tool, label: 'Suggest', shortcut: 'G', icon: MagicWand },
+    { id: 'move' as Tool, label: 'Move', shortcut: 'H', icon: Hand },
   ];
 
   useEffect(() => {
@@ -1435,7 +1435,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [page]);
 
-  const saveStateLabel = busy === 'save' || busy === 'proposal-save' ? '正在保存…' : dirty ? activeProposal ? '建议有未保存修改' : '有未保存标注' : activeProposal ? '建议草稿已保存' : '已保存';
+  const saveStateLabel = busy === 'save' || busy === 'proposal-save' ? 'Saving…' : dirty ? activeProposal ? 'Proposal has unsaved changes' : 'Unsaved annotations' : activeProposal ? 'Proposal draft saved' : 'Saved';
   const executionJob = reviewProposal?.confirmation ? jobs.find(job => job.proposalId === reviewProposal.id && job.confirmationId === reviewProposal.confirmation?.id) ?? null : null;
   const pendingPlanSubmissionRecord = reviewProposal?.confirmation ? pendingPlanJobs.find(item => item.projectId === currentProject?.id && item.proposalId === reviewProposal.id && item.confirmationId === reviewProposal.confirmation?.id) ?? null : null;
   const pendingPlanSubmission = Boolean(pendingPlanSubmissionRecord);
@@ -1499,7 +1499,7 @@ export default function App() {
   }, [dirty]);
 
   if (loading) {
-    return <main className="boot-screen"><div className="brand-mark">M</div><span>正在连接本地工作区</span></main>;
+    return <main className="boot-screen"><div className="brand-mark">M</div><span>Connecting to local workspace</span></main>;
   }
 
   if (!sessionReady) {
@@ -1507,9 +1507,9 @@ export default function App() {
       <main className="boot-screen boot-error">
         <div className="boot-error-card">
           <WarningCircle size={36} />
-          <h1>无法连接 MaskCanvas</h1>
-          <p>{sessionError || '本地服务暂不可用。'}</p>
-          <button type="button" className="button button-dark" onClick={() => window.location.reload()}>重新连接</button>
+          <h1>Can’t connect to Grok Studio</h1>
+          <p>{sessionError || 'The local service is currently unavailable.'}</p>
+          <button type="button" className="button button-dark" onClick={() => window.location.reload()}>Reconnect</button>
         </div>
       </main>
     );
@@ -1522,84 +1522,84 @@ export default function App() {
       {page !== 'editor' ? (
         <div className="home-layout">
           <aside className="home-sidebar">
-            <button className="brand-lockup" type="button" onClick={() => setPage('projects')} aria-label="MaskCanvas 项目入口">
-              <span className="brand-mark">M</span><span>MaskCanvas</span>
+            <button className="brand-lockup" type="button" onClick={() => setPage('projects')} aria-label="Grok Studio projects">
+              <span className="brand-mark">G</span><span>Grok Studio</span>
             </button>
             <div className="side-nav">
-              <button type="button" className={page === 'projects' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('projects')}><ImageSquare size={20} />照片项目</button>
-              <button type="button" className={page === 'packages' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('packages')}><FileCode size={20} />JSON 交接</button>
-              <button type="button" className={page === 'settings' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('settings')}><GearSix size={20} />连接与设置</button>
+              <button type="button" className={page === 'projects' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('projects')}><ImageSquare size={20} />Photo projects</button>
+              <button type="button" className={page === 'packages' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('packages')}><FileCode size={20} />JSON handoff</button>
+              <button type="button" className={page === 'settings' ? 'side-nav-item active' : 'side-nav-item'} onClick={() => setPage('settings')}><GearSix size={20} />Connections & settings</button>
             </div>
-            <div className="side-bottom"><span className="local-indicator"><span />本地项目 · 原图始终保留</span></div>
+            <div className="side-bottom"><span className="local-indicator"><span />Local projects · originals always kept</span></div>
           </aside>
 
           <main className="home-main">
             {showProjects ? (
               <>
                 <header className="home-header">
-                  <div><div className="eyebrow">LOCAL PHOTO WORKSPACE</div><h1>照片项目</h1><p>从一张照片开始，或接着上次的精修。</p></div>
+                  <div><div className="eyebrow">LOCAL PHOTO WORKSPACE</div><h1>Photo projects</h1><p>Start from a photo, or continue where you left off.</p></div>
                   <div className="home-actions">
-                    <button type="button" className="button button-dark" onClick={() => photoInputRef.current?.click()} disabled={busy === 'import-photo'}><FolderSimplePlus size={18} />{busy === 'import-photo' ? '导入中…' : '导入照片'}</button>
-                    <button type="button" className="button button-soft" onClick={loadDemo} disabled={busy === 'demo'}><Sparkle size={17} />{busy === 'demo' ? '正在读取示例…' : '体验合成示例'}</button>
+                    <button type="button" className="button button-dark" onClick={() => photoInputRef.current?.click()} disabled={busy === 'import-photo'}><FolderSimplePlus size={18} />{busy === 'import-photo' ? 'Importing…' : 'Import photo'}</button>
+                    <button type="button" className="button button-soft" onClick={loadDemo} disabled={busy === 'demo'}><Sparkle size={17} />{busy === 'demo' ? 'Loading demo…' : 'Try the demo photo'}</button>
                   </div>
                 </header>
-                <div className="mode-row" aria-label="工作方式">
-                  <div className="mode-item mode-selected"><span className="mode-icon amber"><PaintBrush size={22} /></span><div><strong>人工标注</strong><span>手动画出编辑与保护范围</span></div><span className="mode-note">现在可用</span></div>
-                  <div className="mode-item"><span className="mode-icon sage"><ArrowsLeftRight size={22} /></span><div><strong>协同精修</strong><span>连接 Agent 后共享标注和候选</span></div><span className="mode-note">依赖外部 Agent</span></div>
-                  <div className="mode-item"><span className="mode-icon gray"><Sparkle size={22} /></span><div><strong>自主精修</strong><span>视觉识别能力按本机配置提供</span></div><span className="mode-note">能力状态见设置</span></div>
+                <div className="mode-row" aria-label="How it works">
+                  <div className="mode-item mode-selected"><span className="mode-icon amber"><PaintBrush size={22} /></span><div><strong>Manual markup</strong><span>Draw edit and keep regions by hand</span></div><span className="mode-note">Available now</span></div>
+                  <div className="mode-item"><span className="mode-icon sage"><ArrowsLeftRight size={22} /></span><div><strong>Collaborative editing</strong><span>Share regions and candidates once an agent is connected</span></div><span className="mode-note">Needs an external agent</span></div>
+                  <div className="mode-item"><span className="mode-icon gray"><Sparkle size={22} /></span><div><strong>Autonomous editing</strong><span>Vision features depend on this machine’s setup</span></div><span className="mode-note">See Settings for capability status</span></div>
                 </div>
                 <section className="project-section">
-                  <div className="section-heading"><h2>最近编辑</h2><span className="section-rule" /><button type="button" className="text-button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={16} />导入标注 JSON</button></div>
+                  <div className="section-heading"><h2>Recent edits</h2><span className="section-rule" /><button type="button" className="text-button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={16} />Import annotation JSON</button></div>
                   {projects.length ? (
                     <div className="project-grid">
                       {projects.map(project => (
                         <button type="button" className="project-card" key={project.id} onClick={() => void openProject(project.id)} disabled={busy === 'open'}>
-                          <div className="project-thumb">{assetThumb(project.id, project.baseAsset, `${project.name}原图`)}</div>
-                          <div className="project-card-meta"><div><strong>{project.name}</strong><span>{project.versionCount} 个版本 · {project.regionCount} 个标注</span></div><DotsThree size={22} /></div>
+                          <div className="project-thumb">{assetThumb(project.id, project.baseAsset, `${project.name} original`)}</div>
+                          <div className="project-card-meta"><div><strong>{project.name}</strong><span>{project.versionCount} versions · {project.regionCount} annotations</span></div><DotsThree size={22} /></div>
                           <div className="project-card-foot"><span>{formatDimensions(project.width, project.height)}</span><span>{formatDate(project.updatedAt)}</span></div>
                         </button>
                       ))}
-                      <button type="button" className="new-project-card" onClick={() => photoInputRef.current?.click()}><Plus size={22} /><strong>导入另一张照片</strong><span>JPEG 或 PNG</span></button>
+                      <button type="button" className="new-project-card" onClick={() => photoInputRef.current?.click()}><Plus size={22} /><strong>Import another photo</strong><span>JPEG or PNG</span></button>
                     </div>
                   ) : projectsLoading ? (
-                    <div className="empty-projects project-loading"><div className="empty-project-art"><Clock size={28} /></div><h2>正在读取本地项目</h2><p>项目列表加载完成后会显示在这里。</p></div>
+                    <div className="empty-projects project-loading"><div className="empty-project-art"><Clock size={28} /></div><h2>Loading local projects</h2><p>Projects will appear here once the list loads.</p></div>
                   ) : (
-                    <div className="empty-projects" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) { setBusy('import-photo'); void createFromPhoto(file).then(() => notify('success', '照片已导入为本地项目。')).catch(error => notify('error', error instanceof Error ? error.message : '照片导入失败。')).finally(() => setBusy(null)); } }}>
+                    <div className="empty-projects" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) { setBusy('import-photo'); void createFromPhoto(file).then(() => notify('success', 'Photo imported as a local project.')).catch(error => notify('error', error instanceof Error ? error.message : 'Photo import failed.')).finally(() => setBusy(null)); } }}>
                       <div className="empty-project-art"><ImageSquare size={36} weight="light" /></div>
-                      <h2>还没有照片项目</h2>
-                      <p>拖入一张 JPEG 或 PNG，或使用合成示例开始体验。</p>
-                      <div className="empty-actions"><button type="button" className="button button-dark" onClick={() => photoInputRef.current?.click()}><FolderSimplePlus size={17} />导入照片</button><button type="button" className="button button-soft" onClick={loadDemo}><Sparkle size={17} />体验合成示例</button></div>
-                      <span className="drop-hint">照片保存在本地工作区 · 原图不会被覆盖</span>
+                      <h2>No photo projects yet</h2>
+                      <p>Drop in a JPEG or PNG, or start with the demo photo.</p>
+                      <div className="empty-actions"><button type="button" className="button button-dark" onClick={() => photoInputRef.current?.click()}><FolderSimplePlus size={17} />Import photo</button><button type="button" className="button button-soft" onClick={loadDemo}><Sparkle size={17} />Try the demo photo</button></div>
+                      <span className="drop-hint">Photos are stored in the local workspace · originals are never overwritten</span>
                     </div>
                   )}
                 </section>
-                <footer className="home-footer"><span>MaskCanvas</span><span>本地编辑核心已连接 · 未配置的能力不会显示为可用</span></footer>
+                <footer className="home-footer"><span>Grok Studio</span><span>Local editing core connected · unconfigured capabilities are never shown as available</span></footer>
               </>
             ) : page === 'packages' ? (
               <section className="home-subpage">
-                <div className="eyebrow">JSON WORKFLOW</div><h1>JSON 交接</h1><p>用一段 JSON 交换区域、意图、保护与图片引用。照片保留在工作区，不需要压缩包。</p>
+                <div className="eyebrow">JSON WORKFLOW</div><h1>JSON handoff</h1><p>Exchange regions, intents, keep areas and image references as one JSON document. Photos stay in the workspace; no ZIP needed.</p>
                 <div className="package-actions">
-                  <button type="button" className="package-drop" onClick={() => packageInputRef.current?.click()}><FileCode size={34} /><strong>导入标注或计划 JSON</strong><span>核对图片与版本后载入。计划始终作为新草稿，不直接生成。</span><em><UploadSimple size={16} />选择 JSON 文件</em></button>
-                  {currentProject && <button type="button" className="package-drop package-export" onClick={() => void showAnnotationJson()} disabled={busy === 'annotations'}><CloudArrowDown size={34} /><strong>查看 / 复制当前 JSON</strong><span>{currentProject.name} · 图片引用、原图坐标选区与意图</span><em><FileCode size={16} />查看 JSON</em></button>}
+                  <button type="button" className="package-drop" onClick={() => packageInputRef.current?.click()}><FileCode size={34} /><strong>Import annotation or plan JSON</strong><span>Loaded after checking the image and version. Plans always arrive as a new draft and never generate directly.</span><em><UploadSimple size={16} />Choose JSON file</em></button>
+                  {currentProject && <button type="button" className="package-drop package-export" onClick={() => void showAnnotationJson()} disabled={busy === 'annotations'}><CloudArrowDown size={34} /><strong>View / copy current JSON</strong><span>{currentProject.name} · image reference, original-pixel regions and intents</span><em><FileCode size={16} />View JSON</em></button>}
                 </div>
-                <label className="field-label json-paste-label">粘贴 Agent 返回的 JSON<textarea className="json-paste" value={jsonImportText} onChange={e => setJsonImportText(e.target.value)} placeholder="粘贴 maskcanvas.annotations 或 maskcanvas.proposal JSON…" spellCheck={false} /></label>
+                <label className="field-label json-paste-label">Paste JSON returned by an agent<textarea className="json-paste" value={jsonImportText} onChange={e => setJsonImportText(e.target.value)} placeholder="Paste maskcanvas.annotations or maskcanvas.proposal JSON…" spellCheck={false} /></label>
                 <div className={`json-rebind-option ${currentProject ? '' : 'unavailable'}`}>
-                  <label><input type="checkbox" checked={rebindJsonToCurrentPhoto} disabled={!currentProject || busy === 'import-annotations'} onChange={event => setRebindJsonToCurrentPhoto(event.target.checked)} /><span><strong>将此 JSON 绑定到当前照片</strong><small>核对规范图像像素哈希后创建新建议；导入的确认状态不会沿用。此操作必须对每份 JSON 单独勾选。</small></span></label>
-                  {currentProject ? <div className="json-rebind-target">目标照片：<strong>{currentProject.name}</strong> · {formatDimensions(currentProject.width, currentProject.height)} · 基准 {currentProject.baseVersionId}</div> : <div className="json-rebind-target">请先导入或打开目标照片项目；当前没有可绑定的照片。</div>}
+                  <label><input type="checkbox" checked={rebindJsonToCurrentPhoto} disabled={!currentProject || busy === 'import-annotations'} onChange={event => setRebindJsonToCurrentPhoto(event.target.checked)} /><span><strong>Bind this JSON to the current photo</strong><small>Creates a new proposal after checking the canonical image pixel hash; imported confirmation status is never carried over. This must be ticked for every JSON separately.</small></span></label>
+                  {currentProject ? <div className="json-rebind-target">Target photo:<strong>{currentProject.name}</strong> · {formatDimensions(currentProject.width, currentProject.height)} · base {currentProject.baseVersionId}</div> : <div className="json-rebind-target">Import or open the target photo project first; there’s no photo to bind to yet.</div>}
                 </div>
-                <button type="button" className="button button-dark" disabled={!jsonImportText.trim() || busy === 'import-annotations'} onClick={() => void pasteAnnotationJson()}>载入供审阅</button>
-                <div className="privacy-note"><ShieldCheck size={20} /><span>JSON 不是照片本身。默认导入要求同一工作区、图片哈希与版本匹配；跨设备绑定必须先导入目标照片，再明确勾选上方选项。服务端按规范基准图像哈希校验，不会按尺寸相同推断照片一致，也不会按 JSON 路径访问文件或上传图片。</span></div>
+                <button type="button" className="button button-dark" disabled={!jsonImportText.trim() || busy === 'import-annotations'} onClick={() => void pasteAnnotationJson()}>Load for review</button>
+                <div className="privacy-note"><ShieldCheck size={20} /><span>JSON is not the photo itself. By default an import requires the same workspace, image hash and version. To bind across devices, import the target photo first and then tick the option above. The server verifies the canonical base image hash; it never assumes photos match by size, never reads files by JSON path, and never uploads images.</span></div>
               </section>
             ) : (
               <section className="home-subpage settings-page">
-                <div className="eyebrow">CAPABILITY STATUS</div><h1>连接与设置</h1><p>以下状态直接来自本机能力接口；未配置的服务不会显示为在线。</p>
-                <div className="settings-card"><div className="settings-card-head"><div><strong>处理能力</strong><span>设备与服务分别检测，不推断远端隐私边界。</span></div><span className="settings-tag">本机报告</span></div>
-                  <CapabilityLine label="本地编辑核心" available={capabilities?.localCore ?? null} loading={capabilitiesLoading} reason={capabilitiesError || undefined} />
-                  <CapabilityLine label="Qwen Image · 本地候选生成" available={capabilities?.qwen.available ?? null} loading={capabilitiesLoading} reason={capabilities?.qwen.reason ?? (capabilitiesError || undefined)} />
-                  <CapabilityLine label="GPT Image · 候选生成" available={capabilities?.gpt.available ?? null} loading={capabilitiesLoading} reason={capabilities?.gpt.reason ?? (capabilitiesError || undefined)} />
-                  <CapabilityLine label="视觉识别" available={capabilities?.vision.available ?? null} loading={capabilitiesLoading} reason={capabilities?.vision.reason ?? (capabilitiesError || undefined)} />
+                <div className="eyebrow">CAPABILITY STATUS</div><h1>Connections & settings</h1><p>These statuses come straight from this machine’s capability API; unconfigured services are never shown as online.</p>
+                <div className="settings-card"><div className="settings-card-head"><div><strong>Processing capabilities</strong><span>Devices and services are checked separately; remote privacy boundaries are not inferred.</span></div><span className="settings-tag">Local report</span></div>
+                  <CapabilityLine label="Local editing core" available={capabilities?.localCore ?? null} loading={capabilitiesLoading} reason={capabilitiesError || undefined} />
+                  <CapabilityLine label="Qwen Image · local candidate generation" available={capabilities?.qwen.available ?? null} loading={capabilitiesLoading} reason={capabilities?.qwen.reason ?? (capabilitiesError || undefined)} />
+                  <CapabilityLine label="GPT Image · candidate generation" available={capabilities?.gpt.available ?? null} loading={capabilitiesLoading} reason={capabilities?.gpt.reason ?? (capabilitiesError || undefined)} />
+                  <CapabilityLine label="Vision recognition" available={capabilities?.vision.available ?? null} loading={capabilitiesLoading} reason={capabilities?.vision.reason ?? (capabilitiesError || undefined)} />
                 </div>
-                <div className="settings-note"><Info size={19} /><p>Codex、WorkBuddy、Qoder 等 Agent 的连接由各自客户端管理。此首版没有内置账号或连接状态检测，因此不会显示虚构的连接按钮或成功状态。</p></div>
+                <div className="settings-note"><Info size={19} /><p>Agent connections (Codex, WorkBuddy, Qoder, etc.) are managed by each client. This version has no built-in account or connection detection, so it never shows fake connect buttons or success states.</p></div>
               </section>
             )}
           </main>
@@ -1607,47 +1607,47 @@ export default function App() {
       ) : currentProject ? (
         <div className="editor-layout">
           <header className="editor-topbar">
-            <button type="button" className="editor-brand" aria-label="返回项目入口" onClick={requestHome}><span className="brand-mark">M</span><span>MaskCanvas</span></button>
+            <button type="button" className="editor-brand" aria-label="Back to projects" onClick={requestHome}><span className="brand-mark">G</span><span>Grok Studio</span></button>
             <span className="header-divider" />
             <button type="button" className="project-crumb" onClick={requestHome}>{currentProject.name}<CaretDown size={14} /></button>
-            <nav className="editor-tabs" aria-label="工作区">
-              <button type="button" className={tab === 'retouch' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('retouch')} disabled={Boolean(activeProposal)}>精修</button>
-              <button type="button" className={tab === 'annotate' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('annotate')} disabled={Boolean(activeProposal)}>标注</button>
-              <button type="button" className={tab === 'collab' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('collab')}>协作</button>
-              <button type="button" className={tab === 'jobs' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('jobs')} disabled={Boolean(activeProposal)}>任务{(hasPendingJob || jobs.some(job => ['queued', 'running', 'reconciling'].includes(job.status))) && <span className="tab-live-dot" />}</button>
+            <nav className="editor-tabs" aria-label="Workspace">
+              <button type="button" className={tab === 'retouch' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('retouch')} disabled={Boolean(activeProposal)}>Edit</button>
+              <button type="button" className={tab === 'annotate' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('annotate')} disabled={Boolean(activeProposal)}>Annotate</button>
+              <button type="button" className={tab === 'collab' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('collab')}>Collaborate</button>
+              <button type="button" className={tab === 'jobs' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('jobs')} disabled={Boolean(activeProposal)}>Tasks{(hasPendingJob || jobs.some(job => ['queued', 'running', 'reconciling'].includes(job.status))) && <span className="tab-live-dot" />}</button>
             </nav>
             <div className="save-state"><span className={`save-dot ${dirty ? 'is-dirty' : ''}`} />{saveStateLabel}</div>
-            <button type="button" className={`cheat-toggle ${showCheatSheet ? 'active' : ''}`} aria-expanded={showCheatSheet} aria-controls="cheat-sheet" title="快捷键 (?)" onClick={() => setShowCheatSheet(v => !v)}><Keyboard size={17} /><span>快捷键</span></button>
-            {dirty && <button type="button" className="save-top-button" onClick={() => void saveCurrentChanges().catch(() => { /* Save handlers report the conflict or request error. */ })} disabled={busy === 'save' || busy === 'proposal-save'}>{activeProposal ? '保存建议修改' : '保存标注'}</button>}
+            <button type="button" className={`cheat-toggle ${showCheatSheet ? 'active' : ''}`} aria-expanded={showCheatSheet} aria-controls="cheat-sheet" title="Shortcuts (?)" onClick={() => setShowCheatSheet(v => !v)}><Keyboard size={17} /><span>Shortcuts</span></button>
+            {dirty && <button type="button" className="save-top-button" onClick={() => void saveCurrentChanges().catch(() => { /* Save handlers report the conflict or request error. */ })} disabled={busy === 'save' || busy === 'proposal-save'}>{activeProposal ? 'Save proposal changes' : 'Save annotations'}</button>}
             {!activeProposal && <div className="export-menu-wrap">
-              <button type="button" className="button button-dark export-trigger" onClick={() => setMenuOpen(open => !open)}><span>导出</span><CaretDown size={15} /></button>
-              {menuOpen && <div className="export-menu"><button type="button" onClick={() => void exportFile('export')}><ImageSquare size={17} />导出已接受 PNG</button><button type="button" onClick={() => void showAnnotationJson()}><FileCode size={17} />查看 / 复制标注 JSON</button><button type="button" onClick={() => void exportFile('annotations')}><DownloadSimple size={17} />导出标注 JSON</button><button type="button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={17} />导入标注 JSON</button></div>}
+              <button type="button" className="button button-dark export-trigger" onClick={() => setMenuOpen(open => !open)}><span>Export</span><CaretDown size={15} /></button>
+              {menuOpen && <div className="export-menu"><button type="button" onClick={() => void exportFile('export')}><ImageSquare size={17} />Export accepted PNG</button><button type="button" onClick={() => void showAnnotationJson()}><FileCode size={17} />View / copy annotation JSON</button><button type="button" onClick={() => void exportFile('annotations')}><DownloadSimple size={17} />Export annotation JSON</button><button type="button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={17} />Import annotation JSON</button></div>}
             </div>}
           </header>
 
           <div className="editor-body">
-            <aside className="tool-rail" aria-label="画布工具">
+            <aside className="tool-rail" aria-label="Canvas tools">
               <div className="rail-tools">
                 {currentToolButtons.map(item => {
                   const Icon = item.icon;
-                  return <button type="button" key={item.id} className={tool === item.id || item.id === 'magnetic' && ['polygon', 'lasso'].includes(tool) ? 'rail-tool active' : 'rail-tool'} onClick={() => { setTool(item.id); if (['brush', 'erase', 'magnetic', 'suggest'].includes(item.id)) setShowMasks(true); }} title={`${item.label} (${item.shortcut})`} aria-label={`${item.label}工具，快捷键 ${item.shortcut}`} disabled={proposalReadOnly}><Icon size={20} /><span>{item.label}</span><small>{item.shortcut}</small></button>;
+                  return <button type="button" key={item.id} className={tool === item.id || item.id === 'magnetic' && ['polygon', 'lasso'].includes(tool) ? 'rail-tool active' : 'rail-tool'} onClick={() => { setTool(item.id); if (['brush', 'erase', 'magnetic', 'suggest'].includes(item.id)) setShowMasks(true); }} title={`${item.label} (${item.shortcut})`} aria-label={`${item.label} tool, shortcut ${item.shortcut}`} disabled={proposalReadOnly}><Icon size={20} /><span>{item.label}</span><small>{item.shortcut}</small></button>;
                 })}
               </div>
               <div className="rail-bottom">
-                <button type="button" className="rail-tool" disabled={proposalReadOnly || !annotateHistoryRef.current?.canUndo} onClick={undoAnnotate} title="撤销标注 (⌘Z)" aria-label="撤销标注"><ArrowUUpLeft size={19} /><span>撤销</span><small>⌘Z</small></button>
-                <button type="button" className="rail-tool" disabled={proposalReadOnly || !annotateHistoryRef.current?.canRedo} onClick={redoAnnotate} title="重做标注 (⇧⌘Z)" aria-label="重做标注"><ArrowUUpLeft size={19} style={{ transform: 'scaleX(-1)' }} /><span>重做</span><small>⇧⌘Z</small></button>
+                <button type="button" className="rail-tool" disabled={proposalReadOnly || !annotateHistoryRef.current?.canUndo} onClick={undoAnnotate} title="Undo annotation (⌘Z)" aria-label="Undo annotation"><ArrowUUpLeft size={19} /><span>Undo</span><small>⌘Z</small></button>
+                <button type="button" className="rail-tool" disabled={proposalReadOnly || !annotateHistoryRef.current?.canRedo} onClick={redoAnnotate} title="Redo annotation (⇧⌘Z)" aria-label="Redo annotation"><ArrowUUpLeft size={19} style={{ transform: 'scaleX(-1)' }} /><span>Redo</span><small>⇧⌘Z</small></button>
                 <span className="history-tick" hidden>{historyTick}</span>
               </div>
             </aside>
 
             <main className="workspace">
-              {activeProposal && <div className="proposal-mode-banner" role="status"><span><strong>{activeProposal.status === 'draft' ? '正在审阅建议草稿' : activeProposal.status === 'confirmed' ? '已确认建议快照' : activeProposal.status === 'stale' ? '已过期建议快照' : '已取消建议快照'}</strong><small>{activeProposal.title} · {activeProposal.status === 'draft' ? '画布编辑只写入此提议，不改正式标注' : '当前为只读建议快照'}</small></span><button type="button" className="button button-outline" onClick={requestProposalExit} disabled={busy === 'proposal-exit'}>退出建议，查看正式标注</button></div>}
+              {activeProposal && <div className="proposal-mode-banner" role="status"><span><strong>{activeProposal.status === 'draft' ? 'Reviewing a proposal draft' : activeProposal.status === 'confirmed' ? 'Confirmed proposal snapshot' : activeProposal.status === 'stale' ? 'Stale proposal snapshot' : 'Cancelled proposal snapshot'}</strong><small>{activeProposal.title} · {activeProposal.status === 'draft' ? 'Canvas edits only go into this proposal, not the main annotations' : 'This is a read-only proposal snapshot'}</small></span><button type="button" className="button button-outline" onClick={requestProposalExit} disabled={busy === 'proposal-exit'}>Exit proposal and view annotations</button></div>}
               <div className={isComparing ? (compareMode === 'side' ? 'canvas-compare' : 'canvas-wrap review-wrap') : 'canvas-wrap'}>
                 {isComparing && compareMode === 'side' ? (
                   <>
                     <div className="compare-pane"><span className="compare-label">{comparisonLabel}</span><CanvasEditor imageUrl={baseUrl} width={currentProject.width} height={currentProject.height} regions={[]} activeRegionId={null} annotationKind="edit" tool="select" brushSize={brushSize} showMasks={false} onShape={() => {}} /></div>
-                    <div className="compare-pane"><span className="compare-label">{selectedVersion?.name || '当前版本'}</span><CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool="select" brushSize={brushSize} showMasks={showMasks} onShape={() => {}} /></div>
-                    <button type="button" className="compare-close" onClick={() => setIsComparing(false)}><X size={16} />退出对比</button>
+                    <div className="compare-pane"><span className="compare-label">{selectedVersion?.name || 'Current version'}</span><CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool="select" brushSize={brushSize} showMasks={showMasks} onShape={() => {}} /></div>
+                    <button type="button" className="compare-close" onClick={() => setIsComparing(false)}><X size={16} />Exit comparison</button>
                   </>
                 ) : isComparing ? (
                   <ReviewCompare
@@ -1658,31 +1658,31 @@ export default function App() {
                     mode={compareMode}
                     validation={selectedVersion?.validation}
                     baseLabel={comparisonLabel}
-                    candidateLabel={selectedVersion?.name || '当前版本'}
+                    candidateLabel={selectedVersion?.name || 'Current version'}
                     onExit={() => setIsComparing(false)}
                   />
                 ) : (
                   <CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool={tool} brushSize={brushSize} showMasks={showMasks} onShape={proposalReadOnly ? () => {} : addShape} onToolChange={setTool} onBrushSizeChange={setBrushSize} onRegionSelect={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }} />
                 )}
               </div>
-              <div className="canvas-statusbar"><span>{formatDimensions(currentProject.width, currentProject.height)} · sRGB / 8 bit</span><span>{dirty ? '标注有未保存更改' : '本地保存'} · 原图始终保留</span></div>
-              <section className="version-strip" aria-label="版本历史">
-                <div className="version-strip-head"><span>版本</span><span className="version-count">{currentProject.versions.length}</span></div>
+              <div className="canvas-statusbar"><span>{formatDimensions(currentProject.width, currentProject.height)} · sRGB / 8 bit</span><span>{dirty ? 'Annotations have unsaved changes' : 'Saved locally'} · original always kept</span></div>
+              <section className="version-strip" aria-label="Version history">
+                <div className="version-strip-head"><span>Version</span><span className="version-count">{currentProject.versions.length}</span></div>
                 <div className="version-items">
                   {currentProject.versions.map(version => (
                     <button type="button" className={version.id === selectedVersionId ? 'version-card selected' : 'version-card'} key={version.id} onClick={() => { setSelectedVersionId(version.id); setIsComparing(false); }}>
                       <span className="version-image">{assetThumb(currentProject.id, version.asset, version.name)}</span>
-                      <strong>{version.status === 'source' ? '原图' : version.name || (version.status === 'accepted' ? '已接受' : '候选')}</strong>
-                      <small>{version.status === 'accepted' ? '已接受' : version.status === 'candidate' ? '候选待验收' : version.status === 'rejected' ? '已退回' : '基准'}</small>
+                      <strong>{version.status === 'source' ? 'Original' : version.name || (version.status === 'accepted' ? 'Accepted' : 'Candidate')}</strong>
+                      <small>{version.status === 'accepted' ? 'Accepted' : version.status === 'candidate' ? 'Candidate awaiting review' : version.status === 'rejected' ? 'Rejected' : 'Base'}</small>
                     </button>
                   ))}
                   <div className="compare-controls">
-                    <button type="button" className="compare-button" disabled={!baseUrl || selectedVersionId === comparisonVersion?.id} onClick={() => { setIsComparing(value => !value); setShowMasks(false); if (!isComparing) setCompareMode('side'); }}><ArrowsLeftRight size={17} />{isComparing ? '退出对比' : `对比${comparisonLabel}`}</button>
+                    <button type="button" className="compare-button" disabled={!baseUrl || selectedVersionId === comparisonVersion?.id} onClick={() => { setIsComparing(value => !value); setShowMasks(false); if (!isComparing) setCompareMode('side'); }}><ArrowsLeftRight size={17} />{isComparing ? 'Exit comparison' : `Compare ${comparisonLabel}`}</button>
                     {isComparing && (
-                      <div className="compare-mode-switch" role="group" aria-label="对比方式">
-                        <button type="button" className={compareMode === 'side' ? 'active' : ''} onClick={() => setCompareMode('side')} title="并排"><ArrowsLeftRight size={14} />并排</button>
-                        <button type="button" className={compareMode === 'wipe' ? 'active' : ''} onClick={() => setCompareMode('wipe')} title="wipe 滑动"><CircleHalf size={14} />Wipe</button>
-                        <button type="button" className={compareMode === 'diff' ? 'active' : ''} onClick={() => setCompareMode('diff')} title="差异热图"><Path size={14} />差异</button>
+                      <div className="compare-mode-switch" role="group" aria-label="Compare mode">
+                        <button type="button" className={compareMode === 'side' ? 'active' : ''} onClick={() => setCompareMode('side')} title="Side by side"><ArrowsLeftRight size={14} />Side by side</button>
+                        <button type="button" className={compareMode === 'wipe' ? 'active' : ''} onClick={() => setCompareMode('wipe')} title="Wipe slider"><CircleHalf size={14} />Wipe</button>
+                        <button type="button" className={compareMode === 'diff' ? 'active' : ''} onClick={() => setCompareMode('diff')} title="Difference heatmap"><Path size={14} />Difference</button>
                       </div>
                     )}
                   </div>
@@ -1754,135 +1754,135 @@ export default function App() {
                 />
               ) : tab === 'jobs' ? (
                 <div className="inspector-scroll jobs-inspector">
-                  <div className="inspector-heading"><div className="eyebrow">PROJECT JOBS</div><h2>本地任务</h2><p>状态来自本项目的真实服务端任务。</p></div>
-                  <button type="button" className="button button-outline full-button" onClick={() => { void refreshJobs(); refreshPendingJobs(currentProject.id); }}><Clock size={17} />刷新任务</button>
-                  {pendingJobsError && <p className="job-error">待核对记录无法读取：{pendingJobsError}</p>}
-                  {pendingPlanJobsError && <p className="job-error">计划任务幂等记录无法读取：{pendingPlanJobsError}</p>}
+                  <div className="inspector-heading"><div className="eyebrow">PROJECT JOBS</div><h2>Local tasks</h2><p>Statuses come from this project’s real server tasks.</p></div>
+                  <button type="button" className="button button-outline full-button" onClick={() => { void refreshJobs(); refreshPendingJobs(currentProject.id); }}><Clock size={17} />Refresh tasks</button>
+                  {pendingJobsError && <p className="job-error">Pending record unreadable:{pendingJobsError}</p>}
+                  {pendingPlanJobsError && <p className="job-error">Plan task idempotency record unreadable:{pendingPlanJobsError}</p>}
                   {pendingPlanJobs.filter(item => !item.jobId || !jobs.some(job => job.id === item.jobId)).map(submission => (
                     <article className="job-card pending-job-card" key={`${submission.projectId}:${submission.proposalId}:${submission.confirmationId}`}>
-                      <div className="job-card-head"><span className="job-state state-reconciling"><span />计划提交待核对</span><small>已确认</small></div>
-                      <strong>建议 {submission.proposalId.slice(0, 8)}</strong>
-                      <div className="job-meta">确认 {submission.confirmationId.slice(0, 8)} · 原幂等键 {submission.idempotencyKey.slice(0, 8)}…</div>
-                      <button type="button" className="button button-outline full-button" onClick={() => { void selectProposal(submission.proposalId); setTab('collab'); }}>返回计划使用原幂等键核对</button>
+                      <div className="job-card-head"><span className="job-state state-reconciling"><span />Plan submission pending verification</span><small>Confirmed</small></div>
+                      <strong>Suggest {submission.proposalId.slice(0, 8)}</strong>
+                      <div className="job-meta">Confirmation {submission.confirmationId.slice(0, 8)} · original idempotency key {submission.idempotencyKey.slice(0, 8)}…</div>
+                      <button type="button" className="button button-outline full-button" onClick={() => { void selectProposal(submission.proposalId); setTab('collab'); }}>Return to the plan and verify with the original idempotency key</button>
                     </article>
                   ))}
                   {pendingJobs.map(submission => (
                     <article className="job-card pending-job-card" key={`${submission.projectId}:${submission.revision}:${submission.regionId}`}>
-                      <div className="job-card-head"><span className="job-state state-reconciling"><span />提交待核对</span><small>修订 {submission.revision}</small></div>
-                      <strong>{regions.find(region => region.id === submission.regionId)?.name ?? `区域 ${submission.regionId.slice(0, 7)}`}</strong>
-                      <div className="job-meta">原幂等键 {submission.idempotencyKey.slice(0, 8)}… · 未确认前不会换键</div>
-                      <button type="button" className="button button-outline full-button" onClick={() => void verifyPendingJob(submission)} disabled={busy === 'job-check' || busy === 'job'}>{busy === 'job-check' ? '正在核对…' : '使用原请求核对'}</button>
+                      <div className="job-card-head"><span className="job-state state-reconciling"><span />Submission pending verification</span><small>Revision {submission.revision}</small></div>
+                      <strong>{regions.find(region => region.id === submission.regionId)?.name ?? `Region ${submission.regionId.slice(0, 7)}`}</strong>
+                      <div className="job-meta">Original idempotency key {submission.idempotencyKey.slice(0, 8)}… · key won’t change until confirmed</div>
+                      <button type="button" className="button button-outline full-button" onClick={() => void verifyPendingJob(submission)} disabled={busy === 'job-check' || busy === 'job'}>{busy === 'job-check' ? 'Verifying…' : 'Verify with original request'}</button>
                     </article>
                   ))}
                   {jobs.length ? <div className="job-list">{jobs.map(job => (
                     <article className="job-card" key={job.id}>
                       <div className="job-card-head"><span className={`job-state state-${job.status}`}><span />{jobLabel(job.status)}</span><small>{formatDate(job.updatedAt)}</small></div>
-                      <strong>{job.proposalId ? `已确认计划 · ${job.regionIds?.length ?? 0} 个编辑区域` : regions.find(region => region.id === job.regionId)?.name ?? `区域 ${job.regionId.slice(0, 7)}`}</strong>
-                      <div className="job-meta">任务 {job.id.slice(0, 8)}{job.proposalId ? ` · 建议 ${job.proposalId.slice(0, 8)}` : ` · 修订 ${job.annotationRevision}`}</div>
-                      {job.proposalId && job.stepCount && <div className="plan-job-progress"><div className="plan-job-progress-track" role="progressbar" aria-label="计划生成进度" aria-valuemin={0} aria-valuemax={job.stepCount} aria-valuenow={job.completedStepCount ?? 0}><span style={{ width: `${Math.round(Math.min(job.completedStepCount ?? 0, job.stepCount) / job.stepCount * 100)}%` }} /></div><small>{job.status === 'candidate' ? `步骤 ${job.stepCount}/${job.stepCount} · 全部完成` : job.status === 'queued' ? `等待第 ${Math.max(1, (job.stepIndex ?? 0) + 1)}/${job.stepCount} 步` : `步骤 ${Math.max(1, (job.stepIndex ?? 0) + 1)}/${job.stepCount}`}</small></div>}
+                      <strong>{job.proposalId ? `Confirmed plan · ${job.regionIds?.length ?? 0} edit regions` : regions.find(region => region.id === job.regionId)?.name ?? `Region ${job.regionId.slice(0, 7)}`}</strong>
+                      <div className="job-meta">Tasks {job.id.slice(0, 8)}{job.proposalId ? ` · proposal ${job.proposalId.slice(0, 8)}` : ` · revision ${job.annotationRevision}`}</div>
+                      {job.proposalId && job.stepCount && <div className="plan-job-progress"><div className="plan-job-progress-track" role="progressbar" aria-label="Plan generation progress" aria-valuemin={0} aria-valuemax={job.stepCount} aria-valuenow={job.completedStepCount ?? 0}><span style={{ width: `${Math.round(Math.min(job.completedStepCount ?? 0, job.stepCount) / job.stepCount * 100)}%` }} /></div><small>{job.status === 'candidate' ? `Step ${job.stepCount}/${job.stepCount} · all done` : job.status === 'queued' ? `Waiting for step ${Math.max(1, (job.stepIndex ?? 0) + 1)}/${job.stepCount} step` : `Step ${Math.max(1, (job.stepIndex ?? 0) + 1)}/${job.stepCount}`}</small></div>}
                       {job.waitReason && <p className="helper-text" role="status">{job.waitReason}</p>}
                       {job.error && <p className="job-error">{job.error}</p>}
-                      {job.versionId && <button type="button" className="text-button" onClick={() => { setSelectedVersionId(job.versionId ?? null); if (job.proposalId) setTab('retouch'); }}>查看关联版本</button>}
+                      {job.versionId && <button type="button" className="text-button" onClick={() => { setSelectedVersionId(job.versionId ?? null); if (job.proposalId) setTab('retouch'); }}>View linked version</button>}
                     </article>
-                  ))}</div> : <div className="empty-inline"><Clock size={24} /><strong>尚无本项目任务</strong><span>提交本地候选任务后，真实状态会显示在这里。</span></div>}
+                  ))}</div> : <div className="empty-inline"><Clock size={24} /><strong>No tasks for this project yet</strong><span>After you submit a local candidate task, its real status shows here.</span></div>}
                   <div className="panel-separator" />
-                  <CapabilityLine label="Qwen Image · 本地" available={capabilities?.qwen.available ?? null} loading={capabilitiesLoading} reason={capabilities?.qwen.reason ?? (capabilitiesError || undefined)} />
-                  <button type="button" className="button button-dark full-button" disabled={!capabilities?.qwen.available || hasPendingJob || Boolean(pendingJobsError) || busy === 'job' || !selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length} onClick={() => void startLocalJob()}><Sparkle size={17} />{hasPendingJob ? '先核对待提交任务' : busy === 'job' ? '正在提交…' : '保存并生成当前区域候选'}</button>
-                  {capabilitiesLoading && <p className="helper-text">正在读取本机能力状态，任务提交暂不可用。</p>}
-                  {!capabilitiesLoading && !capabilities?.qwen.available && <p className="helper-text">本机 Qwen 不可用。可导入外部候选图，由本地服务执行范围检查。</p>}
-                  {selectedRegion?.kind === 'edit' && !selectedRegion.shapes.length && <p className="helper-text">先在画布上为编辑区域绘制标注。</p>}
+                  <CapabilityLine label="Qwen Image · local" available={capabilities?.qwen.available ?? null} loading={capabilitiesLoading} reason={capabilities?.qwen.reason ?? (capabilitiesError || undefined)} />
+                  <button type="button" className="button button-dark full-button" disabled={!capabilities?.qwen.available || hasPendingJob || Boolean(pendingJobsError) || busy === 'job' || !selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length} onClick={() => void startLocalJob()}><Sparkle size={17} />{hasPendingJob ? 'Verify the pending task first' : busy === 'job' ? 'Submitting…' : 'Save and generate a candidate for this region'}</button>
+                  {capabilitiesLoading && <p className="helper-text">Reading local capability status; task submission is temporarily unavailable.</p>}
+                  {!capabilitiesLoading && !capabilities?.qwen.available && <p className="helper-text">Local Qwen is unavailable. You can import an external candidate image and the local service will check its scope.</p>}
+                  {selectedRegion?.kind === 'edit' && !selectedRegion.shapes.length && <p className="helper-text">Draw an edit region on the canvas first.</p>}
                 </div>
               ) : (
                 <div className="inspector-scroll">
-                  <div className="inspector-heading"><h2>{tab === 'annotate' ? '精细标注' : selectedRegion?.name ?? '当前精修'}</h2><p>{tab === 'annotate' ? '分别标记可编辑区域与需要保护的区域。' : '只处理选中区域，保留照片的自然质感。'}</p></div>
-                  {tab === 'annotate' && <div className="annotation-switch" role="group" aria-label="标注类型">
-                    <button type="button" className={annotationKind === 'edit' ? 'active edit-choice' : ''} onClick={() => { setAnnotationKind('edit'); if (selectedRegion && selectedRegion.kind !== 'edit') updateRegion(selectedRegion.id, { kind: 'edit' }); }}>编辑范围</button>
-                    <button type="button" className={annotationKind === 'keep' ? 'active keep-choice' : ''} onClick={() => { setAnnotationKind('keep'); if (selectedRegion && selectedRegion.kind !== 'keep') updateRegion(selectedRegion.id, { kind: 'keep' }); }}><LockKey size={15} />保护范围</button>
+                  <div className="inspector-heading"><h2>{tab === 'annotate' ? 'Fine annotation' : selectedRegion?.name ?? 'Current edit'}</h2><p>{tab === 'annotate' ? 'Mark the areas to edit and the areas to protect separately.' : 'Only the selected regions are changed; the photo keeps its natural look.'}</p></div>
+                  {tab === 'annotate' && <div className="annotation-switch" role="group" aria-label="Annotation type">
+                    <button type="button" className={annotationKind === 'edit' ? 'active edit-choice' : ''} onClick={() => { setAnnotationKind('edit'); if (selectedRegion && selectedRegion.kind !== 'edit') updateRegion(selectedRegion.id, { kind: 'edit' }); }}>Edit area</button>
+                    <button type="button" className={annotationKind === 'keep' ? 'active keep-choice' : ''} onClick={() => { setAnnotationKind('keep'); if (selectedRegion && selectedRegion.kind !== 'keep') updateRegion(selectedRegion.id, { kind: 'keep' }); }}><LockKey size={15} />Keep area</button>
                   </div>}
                   <div className="region-section">
-                    <div className="panel-label-row"><span>区域</span><span>{regions.length}</span></div>
+                    <div className="panel-label-row"><span>Regions</span><span>{regions.length}</span></div>
                     <div className="region-list">
                       {regions.map(region => (
                         <div className={selectedRegionId === region.id ? `region-item selected ${region.kind}` : `region-item ${region.kind}`} key={region.id}>
                           <button type="button" className="region-select" onClick={() => { setSelectedRegionId(region.id); setAnnotationKind(region.kind); }}>
                             <span className={`region-swatch ${region.kind}`}>{region.kind === 'keep' ? <LockKey size={12} /> : null}</span>
-                            <span className="region-main"><strong>{region.name}</strong><small>{region.kind === 'edit' ? '编辑区域' : '保护区域'} · {region.shapes.length} 个形状</small></span>
+                            <span className="region-main"><strong>{region.name}</strong><small>{region.kind === 'edit' ? 'Edit region' : 'Keep region'} · {region.shapes.length} shapes</small></span>
                             {selectedRegionId === region.id && <Check size={16} />}
                           </button>
-                          {selectedRegionId === region.id && <button type="button" className="region-delete" aria-label={`删除${region.name}`} onClick={() => deleteRegion(region.id)}><X size={14} /></button>}
+                          {selectedRegionId === region.id && <button type="button" className="region-delete" aria-label={`Delete ${region.name}`} onClick={() => deleteRegion(region.id)}><X size={14} /></button>}
                         </div>
                       ))}
                     </div>
-                    <div className="region-add-row"><button type="button" onClick={() => addRegion('edit')}><Plus size={15} />新建编辑区</button><button type="button" onClick={() => addRegion('keep')}><LockKey size={14} />新建保护区</button></div>
-                    {overlappingEditNames(regions).length > 0 && <p className="overlap-hint" role="status">编辑区外接矩形有重叠：{overlappingEditNames(regions).slice(0, 3).join('；')}。多意图请分步执行，勿盲目合并提示词。</p>}
+                    <div className="region-add-row"><button type="button" onClick={() => addRegion('edit')}><Plus size={15} />New edit region</button><button type="button" onClick={() => addRegion('keep')}><LockKey size={14} />New keep region</button></div>
+                    {overlappingEditNames(regions).length > 0 && <p className="overlap-hint" role="status">Edit region bounding boxes overlap:{overlappingEditNames(regions).slice(0, 3).join('; ')}. Run multiple intents step by step rather than blindly merging prompts.</p>}
                   </div>
                   {selectedRegion ? (
                     <>
                       <div className="panel-separator" />
-                      {tab === 'annotate' && <label className="field-label">区域名称<input value={selectedRegion.name} maxLength={64} onChange={event => updateRegion(selectedRegion.id, { name: event.target.value })} /></label>}
-                      <label className="field-label intent-label">局部意图<textarea value={selectedRegion.intent} maxLength={2000} placeholder={selectedRegion.kind === 'edit' ? '描述要修改什么，以及哪些细节需要保留…' : '描述此区域需要保护的对象…'} onChange={event => updateRegion(selectedRegion.id, { intent: event.target.value })} /><span className="field-count">{selectedRegion.intent.length}/2000</span></label>
+                      {tab === 'annotate' && <label className="field-label">Region name<input value={selectedRegion.name} maxLength={64} onChange={event => updateRegion(selectedRegion.id, { name: event.target.value })} /></label>}
+                      <label className="field-label intent-label">Region intent<textarea value={selectedRegion.intent} maxLength={2000} placeholder={selectedRegion.kind === 'edit' ? 'Describe what to change and which details to keep…' : 'Describe what this region should protect…'} onChange={event => updateRegion(selectedRegion.id, { intent: event.target.value })} /><span className="field-count">{selectedRegion.intent.length}/2000</span></label>
                       {tab === 'annotate' && selectedRegion.kind === 'edit' && <RegionContextControl region={selectedRegion} width={currentProject.width} height={currentProject.height} onChange={context => updateRegion(selectedRegion.id, { context })} />}
-                      {tab === 'annotate' && <div className="slider-field"><div className="slider-heading"><label htmlFor="feather-range">向内羽化</label><span>{selectedRegion.feather} px</span></div><input id="feather-range" type="range" min="0" max="64" value={selectedRegion.feather} onChange={event => updateRegion(selectedRegion.id, { feather: Number(event.target.value) })} /><small>画布即时预览有效软边；服务端合成时同样向内羽化，不扩大授权范围。</small></div>}
-                      {tab === 'annotate' && <div className="morph-tools" aria-label="选区形态学">
-                        <div className="slider-heading"><span>选区调整</span><span>半径 {morphRadius} px</span></div>
-                        <input aria-label="扩张收缩半径" type="range" min="1" max="32" value={morphRadius} onChange={event => setMorphRadius(Number(event.target.value))} />
+                      {tab === 'annotate' && <div className="slider-field"><div className="slider-heading"><label htmlFor="feather-range">Inward feather</label><span>{selectedRegion.feather} px</span></div><input id="feather-range" type="range" min="0" max="64" value={selectedRegion.feather} onChange={event => updateRegion(selectedRegion.id, { feather: Number(event.target.value) })} /><small>The canvas previews the real soft edge live; server compositing also feathers inward and never widens the authorised area.</small></div>}
+                      {tab === 'annotate' && <div className="morph-tools" aria-label="Selection morphology">
+                        <div className="slider-heading"><span>Refine selection</span><span>Radius {morphRadius} px</span></div>
+                        <input aria-label="Grow/shrink radius" type="range" min="1" max="32" value={morphRadius} onChange={event => setMorphRadius(Number(event.target.value))} />
                         <div className="morph-actions">
-                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly || !selectedRegion.shapes.length} onClick={() => applyMorphology('expand')} title="扩张选区"><ArrowsOut size={15} />扩张</button>
-                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly || !selectedRegion.shapes.length} onClick={() => applyMorphology('contract')} title="收缩选区"><ArrowsIn size={15} />收缩</button>
-                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly} onClick={() => applyMorphology('invert')} title="反选"><Path size={15} />反选</button>
+                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly || !selectedRegion.shapes.length} onClick={() => applyMorphology('expand')} title="Grow selection"><ArrowsOut size={15} />Grow</button>
+                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly || !selectedRegion.shapes.length} onClick={() => applyMorphology('contract')} title="Shrink selection"><ArrowsIn size={15} />Shrink</button>
+                          <button type="button" className="button button-outline morph-button" disabled={proposalReadOnly} onClick={() => applyMorphology('invert')} title="Invert"><Path size={15} />Invert</button>
                         </div>
-                        <small>扩张 / 收缩 / 反选只改当前区域形状；不修改原图像素，也不改变 E/K 硬保护规则。</small>
+                        <small>Grow / shrink / invert only change the current region’s shape; they never touch the photo’s pixels or the E/K hard-protection rules.</small>
                       </div>}
-                      {(tool === 'brush' || tool === 'erase') && <div className="slider-field brush-setting"><div className="slider-heading"><label htmlFor="brush-range">{tool === 'erase' ? '橡皮直径' : '画笔直径'}</label><span>{brushSize} px</span></div><input id="brush-range" type="range" min="1" max="512" value={brushSize} onChange={event => setBrushSize(Number(event.target.value))} /></div>}
-                      {tab === 'retouch' ? <div className="local-preview-section"><h3>局部预览</h3><div className="local-preview-pair"><div><RegionPreview imageUrl={baseUrl} region={selectedRegion} width={currentProject.width} height={currentProject.height} /><span>原图</span></div><div><RegionPreview imageUrl={displayUrl} region={selectedRegion} width={currentProject.width} height={currentProject.height} /><span>{selectedVersion?.status === 'source' ? '当前版本' : selectedVersion?.status === 'candidate' ? '候选' : selectedVersion?.status === 'rejected' ? '已拒绝' : '已接受'}</span></div></div><button type="button" className="text-button" onClick={() => setTab('annotate')}>精细调整选区</button></div> : <div className="mask-legend"><div><span className="region-swatch edit" /> <span><strong>E · 编辑范围</strong><small>琥珀色区域允许修改；羽化只向内</small></span></div><div><span className="region-swatch keep"><LockKey size={12} /></span><span><strong>K · 保护范围</strong><small>蓝色斜纹区域优先保持不变</small></span></div><div><span className="region-swatch context" /> <span><strong>C · 参考范围</strong><small>虚线框仅供模型观察，不是编辑授权</small></span></div></div>}
+                      {(tool === 'brush' || tool === 'erase') && <div className="slider-field brush-setting"><div className="slider-heading"><label htmlFor="brush-range">{tool === 'erase' ? 'Eraser size' : 'Brush size'}</label><span>{brushSize} px</span></div><input id="brush-range" type="range" min="1" max="512" value={brushSize} onChange={event => setBrushSize(Number(event.target.value))} /></div>}
+                      {tab === 'retouch' ? <div className="local-preview-section"><h3>Local preview</h3><div className="local-preview-pair"><div><RegionPreview imageUrl={baseUrl} region={selectedRegion} width={currentProject.width} height={currentProject.height} /><span>Original</span></div><div><RegionPreview imageUrl={displayUrl} region={selectedRegion} width={currentProject.width} height={currentProject.height} /><span>{selectedVersion?.status === 'source' ? 'Current version' : selectedVersion?.status === 'candidate' ? 'Candidate' : selectedVersion?.status === 'rejected' ? 'Rejected' : 'Accepted'}</span></div></div><button type="button" className="text-button" onClick={() => setTab('annotate')}>Fine-tune selection</button></div> : <div className="mask-legend"><div><span className="region-swatch edit" /> <span><strong>E · Edit area</strong><small>Amber areas may change; feathering only goes inward</small></span></div><div><span className="region-swatch keep"><LockKey size={12} /></span><span><strong>K · Keep area</strong><small>Blue hatched areas stay unchanged</small></span></div><div><span className="region-swatch context" /> <span><strong>C · Context area</strong><small>Dashed box is for the model to look at only; it doesn’t authorise edits</small></span></div></div>}
                     </>
-                  ) : <div className="empty-inline empty-region"><PaintBrush size={24} /><strong>还没有标注区域</strong><span>用画笔 / 矩形 / 套索直接在照片上画，或按 G 点选建议后再精修。</span><div className="empty-actions"><button type="button" className="button button-outline" onClick={() => { addRegion(annotationKind); setTool('suggest'); }}>建议选区</button><button type="button" className="text-button" onClick={() => addRegion(annotationKind)}>空{annotationKind === 'edit' ? '编辑' : '保护'}区域</button></div></div>}
+                  ) : <div className="empty-inline empty-region"><PaintBrush size={24} /><strong>No regions yet</strong><span>Draw on the photo with the brush, rectangle or lasso, or press G for a suggested selection and refine it.</span><div className="empty-actions"><button type="button" className="button button-outline" onClick={() => { addRegion(annotationKind); setTool('suggest'); }}>Suggested selection</button><button type="button" className="text-button" onClick={() => addRegion(annotationKind)}>Empty {annotationKind === 'edit' ? 'edit' : 'keep'} region</button></div></div>}
                   <div className="panel-separator" />
-                  <div className="display-row"><span>显示标注蒙版 <small className="shortcut-inline">M</small></span><button type="button" className={`switch ${showMasks ? 'on' : ''}`} role="switch" aria-checked={showMasks} onClick={() => setShowMasks(value => !value)} aria-label="显示标注蒙版，快捷键 M"> <span /></button></div>
+                  <div className="display-row"><span>Show annotation masks <small className="shortcut-inline">M</small></span><button type="button" className={`switch ${showMasks ? 'on' : ''}`} role="switch" aria-checked={showMasks} onClick={() => setShowMasks(value => !value)} aria-label="Show annotation masks, shortcut M"> <span /></button></div>
                   <div className="annotation-actions">
-                    <button type="button" className="button button-dark full-button" onClick={() => void saveAnnotations().catch(() => { /* saveAnnotations reports the conflict or request error. */ })} disabled={!dirty || busy === 'save'}>{busy === 'save' ? '正在保存…' : '保存标注'}<span className="button-shortcut">⌘ S</span></button>
-                    {dirty && <div className="dirty-explain"><Info size={15} />标注尚未保存；提交任务前会先保存并冻结修订。</div>}
-                    {currentProject && dirty && <div className="conflict-help">如果服务器返回修订冲突，本地修改会留在此页，不会静默覆盖远端标注。</div>}
+                    <button type="button" className="button button-dark full-button" onClick={() => void saveAnnotations().catch(() => { /* saveAnnotations reports the conflict or request error. */ })} disabled={!dirty || busy === 'save'}>{busy === 'save' ? 'Saving…' : 'Save annotations'}<span className="button-shortcut">⌘ S</span></button>
+                    {dirty && <div className="dirty-explain"><Info size={15} />Annotations aren’t saved yet; they’ll be saved and the revision frozen before a task is submitted.</div>}
+                    {currentProject && dirty && <div className="conflict-help">If the server reports a revision conflict, your local changes stay on this page and never silently overwrite the server’s annotations.</div>}
                   </div>
                 </div>
               )}
               {tab !== 'jobs' && tab !== 'collab' && <div className="inspector-bottom">
                 {selectedVersion?.status === 'candidate' ? (
                   <div className="candidate-validation">
-                    <div className="validation-heading"><span>候选范围检查</span><span className={selectedVersion.validation?.passed ? 'validation-result passed' : selectedVersion.validation ? 'validation-result failed' : 'validation-result unknown'}>{selectedVersion.validation ? selectedVersion.validation.passed ? '通过' : '未通过' : '未返回'}</span></div>
+                    <div className="validation-heading"><span>Candidate scope check</span><span className={selectedVersion.validation?.passed ? 'validation-result passed' : selectedVersion.validation ? 'validation-result failed' : 'validation-result unknown'}>{selectedVersion.validation ? selectedVersion.validation.passed ? 'passed' : 'failed' : 'not returned'}</span></div>
                     {selectedVersion.validation ? (
                       <>
                         <div className={`protect-zero-chip ${selectedVersion.validation.protectedChangedPixels === 0 ? 'ok' : 'bad'}`} role="status">
-                          保护区变化 <strong>{selectedVersion.validation.protectedChangedPixels.toLocaleString()} px</strong>
-                          {selectedVersion.validation.protectedChangedPixels === 0 ? ' · 硬约束 0 px' : ' · 硬约束未通过'}
+                          Keep-area changes <strong>{selectedVersion.validation.protectedChangedPixels.toLocaleString()} px</strong>
+                          {selectedVersion.validation.protectedChangedPixels === 0 ? ' · hard limits 0 px' : ' · hard limits failed'}
                         </div>
-                        <div className="validation-stats"><span>保护区变化<strong>{selectedVersion.validation.protectedChangedPixels.toLocaleString()}</strong></span><span>编辑区外变化<strong>{selectedVersion.validation.outsideEditChangedPixels.toLocaleString()}</strong></span><span>发生变化像素<strong>{selectedVersion.validation.changedPixels.toLocaleString()}</strong></span><span>最大通道差<strong>{selectedVersion.validation.maxChannelDelta}</strong></span></div>
-                        <div className="compare-mode-switch validation-compare-switch" role="group" aria-label="打开验收对比">
-                          <button type="button" onClick={() => { setCompareMode('wipe'); setIsComparing(true); setShowMasks(false); }} disabled={!baseUrl || selectedVersionId === comparisonVersion?.id}><CircleHalf size={14} />Wipe 对比</button>
-                          <button type="button" onClick={() => { setCompareMode('diff'); setIsComparing(true); setShowMasks(false); }} disabled={!baseUrl || selectedVersionId === comparisonVersion?.id}><Path size={14} />差异热图</button>
+                        <div className="validation-stats"><span>Keep-area changes<strong>{selectedVersion.validation.protectedChangedPixels.toLocaleString()}</strong></span><span>Changes outside edit area<strong>{selectedVersion.validation.outsideEditChangedPixels.toLocaleString()}</strong></span><span>Changed pixels<strong>{selectedVersion.validation.changedPixels.toLocaleString()}</strong></span><span>Max channel delta<strong>{selectedVersion.validation.maxChannelDelta}</strong></span></div>
+                        <div className="compare-mode-switch validation-compare-switch" role="group" aria-label="Open review comparison">
+                          <button type="button" onClick={() => { setCompareMode('wipe'); setIsComparing(true); setShowMasks(false); }} disabled={!baseUrl || selectedVersionId === comparisonVersion?.id}><CircleHalf size={14} />Wipe compare</button>
+                          <button type="button" onClick={() => { setCompareMode('diff'); setIsComparing(true); setShowMasks(false); }} disabled={!baseUrl || selectedVersionId === comparisonVersion?.id}><Path size={14} />Difference heatmap</button>
                         </div>
                       </>
-                    ) : <p>服务端未提供像素验收报告，不能据此宣称范围安全。</p>}
-                    <div className="staging-actions" role="group" aria-label="候选处置">
-                      <button type="button" className="button button-dark full-button" disabled={!selectedVersion.validation?.passed || busy === 'accept' || dirty || selectedCandidateStale} onClick={() => void acceptCandidate(selectedVersion)}><CheckCircle size={17} />{busy === 'accept' ? '正在接受…' : '接受为新基准'}</button>
-                      <button type="button" className="button button-outline full-button" disabled={Boolean(busy) || dirty} onClick={() => void rejectCandidate(selectedVersion)}><X size={17} />{busy === 'reject' ? '正在拒绝…' : '拒绝并保留历史'}</button>
+                    ) : <p>The server returned no pixel report, so the scope can’t be claimed safe.</p>}
+                    <div className="staging-actions" role="group" aria-label="Candidate decision">
+                      <button type="button" className="button button-dark full-button" disabled={!selectedVersion.validation?.passed || busy === 'accept' || dirty || selectedCandidateStale} onClick={() => void acceptCandidate(selectedVersion)}><CheckCircle size={17} />{busy === 'accept' ? 'Accepting…' : 'Accept as new base'}</button>
+                      <button type="button" className="button button-outline full-button" disabled={Boolean(busy) || dirty} onClick={() => void rejectCandidate(selectedVersion)}><X size={17} />{busy === 'reject' ? 'Rejecting…' : 'Reject and keep history'}</button>
                     </div>
-                    <p className="staging-help">接受会推进正式基准；拒绝只标记候选，不删图、不改标注。范围通过 ≠ 视觉通过。</p>
-                    {dirty && <span className="helper-text">有未保存标注。接受会将候选绑定到旧修订；请先放弃本地改动或重新导入候选。</span>}
-                    {!dirty && selectedCandidateStale && <span className="helper-text">候选对应旧标注修订，无法接受。请按当前标注重新导入候选。</span>}
-                    {selectedVersion.validation && !selectedVersion.validation.passed && <span className="helper-text">检查未通过，不能接受此候选。</span>}
+                    <p className="staging-help">Accepting advances the base; rejecting only marks the candidate and never deletes images or changes annotations. Scope pass ≠ visual pass.</p>
+                    {dirty && <span className="helper-text">There are unsaved annotations. Accepting would bind the candidate to the old revision; discard local changes or re-import the candidate first.</span>}
+                    {!dirty && selectedCandidateStale && <span className="helper-text">This candidate belongs to an older annotation revision and can’t be accepted. Re-import it against the current annotations.</span>}
+                    {selectedVersion.validation && !selectedVersion.validation.passed && <span className="helper-text">Check failed; this candidate can’t be accepted.</span>}
                   </div>
                 ) : (
                   <>
-                    <div className="backend-row"><span>候选生成</span><span className={`inline-status ${capabilities?.qwen.available ? 'ready' : ''}`}><i />{capabilitiesLoading ? '正在读取 Qwen 状态…' : capabilities?.qwen.available ? 'Qwen Image · 本地可用' : capabilitiesError ? '能力状态读取失败' : 'Qwen Image · 未配置'}</span></div>
-                    <button type="button" className="button button-dark full-button" disabled={!capabilities?.qwen.available || hasPendingJob || Boolean(pendingJobsError) || !selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length || busy === 'job'} onClick={() => void startLocalJob()}><Sparkle size={17} />{hasPendingJob ? '先核对待提交任务' : busy === 'job' ? '正在提交本地任务…' : '生成当前区域候选'}</button>
-                    {capabilitiesLoading && <p className="helper-text">正在读取本机能力状态，生成操作暂不可用。</p>}
-                    {!capabilitiesLoading && !capabilities?.qwen.available && <p className="helper-text">{capabilities?.qwen.reason || capabilitiesError || '本地 Qwen 尚未配置。导入外部候选仍可执行本地范围检查。'}</p>}
-                    {hasPendingJob && <p className="helper-text">有任务提交状态待核对。请先到「任务」页使用原幂等键核对，不会自动创建新任务。</p>}
-                    {pendingJobsError && <p className="helper-text">{pendingJobsError}为避免重复生成，任务提交已禁用；可在「任务」页重新读取待核对记录。</p>}
-                    {selectedRegion?.kind === 'edit' && !selectedRegion.shapes.length && <p className="helper-text">先在画布上为编辑区域绘制标注。</p>}
-                    <button type="button" className="button button-outline full-button" disabled={!selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length || busy === 'candidate'} onClick={() => candidateInputRef.current?.click()}><UploadSimple size={17} />{busy === 'candidate' ? '正在验收候选…' : '导入外部候选'}</button>
-                    <span className="helper-text">候选必须与项目基准同尺寸；验收由本地服务返回。</span>
+                    <div className="backend-row"><span>Candidate generation</span><span className={`inline-status ${capabilities?.qwen.available ? 'ready' : ''}`}><i />{capabilitiesLoading ? 'Reading Qwen status…' : capabilities?.qwen.available ? 'Qwen Image · available locally' : capabilitiesError ? 'Failed to read capability status' : 'Qwen Image · not configured'}</span></div>
+                    <button type="button" className="button button-dark full-button" disabled={!capabilities?.qwen.available || hasPendingJob || Boolean(pendingJobsError) || !selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length || busy === 'job'} onClick={() => void startLocalJob()}><Sparkle size={17} />{hasPendingJob ? 'Verify the pending task first' : busy === 'job' ? 'Submitting local task…' : 'Generate candidate for this region'}</button>
+                    {capabilitiesLoading && <p className="helper-text">Reading local capability status; generation is temporarily unavailable.</p>}
+                    {!capabilitiesLoading && !capabilities?.qwen.available && <p className="helper-text">{capabilities?.qwen.reason || capabilitiesError || 'Local Qwen isn’t configured. Importing an external candidate still runs the local scope check.'}</p>}
+                    {hasPendingJob && <p className="helper-text">A task submission is pending verification. Verify it on the Tasks tab with the original idempotency key; no new task will be created automatically.</p>}
+                    {pendingJobsError && <p className="helper-text">{pendingJobsError} Submission is disabled to avoid duplicate generation; you can reload the pending record on the Tasks tab.</p>}
+                    {selectedRegion?.kind === 'edit' && !selectedRegion.shapes.length && <p className="helper-text">Draw an edit region on the canvas first.</p>}
+                    <button type="button" className="button button-outline full-button" disabled={!selectedRegion || selectedRegion.kind !== 'edit' || !selectedRegion.shapes.length || busy === 'candidate'} onClick={() => candidateInputRef.current?.click()}><UploadSimple size={17} />{busy === 'candidate' ? 'Checking candidate…' : 'Import external candidate'}</button>
+                    <span className="helper-text">The candidate must be the same size as the project base; the local service returns the check.</span>
                   </>
                 )}
               </div>}
@@ -1891,28 +1891,28 @@ export default function App() {
         </div>
       ) : null}
 
-      {showCheatSheet && page === 'editor' && <aside id="cheat-sheet" className="cheat-sheet" role="dialog" aria-label="快捷键一览">
-        <div className="cheat-sheet-head"><strong>画布快捷键</strong><button type="button" aria-label="关闭" onClick={() => setShowCheatSheet(false)}><X size={15} /></button></div>
+      {showCheatSheet && page === 'editor' && <aside id="cheat-sheet" className="cheat-sheet" role="dialog" aria-label="Shortcut list">
+        <div className="cheat-sheet-head"><strong>Canvas shortcuts</strong><button type="button" aria-label="Close" onClick={() => setShowCheatSheet(false)}><X size={15} /></button></div>
         <ul>
-          <li><kbd>V</kbd> 选择 · <kbd>B</kbd> 画笔 · <kbd>E</kbd> 擦除 · <kbd>R</kbd> 矩形</li>
-          <li><kbd>L</kbd> 套索 · <kbd>G</kbd> 建议 · <kbd>H</kbd>/<kbd>空格</kbd> 平移</li>
-          <li><kbd>M</kbd> 显隐蒙版 · <kbd>[</kbd><kbd>]</kbd>/滚轮 笔刷大小</li>
-          <li><kbd>0</kbd> 适合 · <kbd>1</kbd> 100% · <kbd>+</kbd>/<kbd>-</kbd> 缩放</li>
-          <li>套索：<kbd>Enter</kbd>/双击闭合 · <kbd>Backspace</kbd> 回退锚点 · <kbd>Alt</kbd> 自由跟随</li>
-          <li>建议：点击扩散 · 拖框约束 · 再用画笔/扩张收缩精修</li>
-          <li><kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销 · <kbd>⇧⌘Z</kbd> 重做</li>
-          <li><kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> 保存 · <kbd>?</kbd> 开关本面板</li>
-          <li>建议：点击包含 · <kbd>Alt</kbd>+点击排除 · 拖框范围（本地多点，非 SAM2）</li>
+          <li><kbd>V</kbd> Select · <kbd>B</kbd> Brush · <kbd>E</kbd> Erase · <kbd>R</kbd> Rectangle</li>
+          <li><kbd>L</kbd> Lasso · <kbd>G</kbd> Suggest · <kbd>H</kbd>/<kbd>Space</kbd> Pan</li>
+          <li><kbd>M</kbd> Toggle masks · <kbd>[</kbd><kbd>]</kbd>/wheel brush size</li>
+          <li><kbd>0</kbd> Fit · <kbd>1</kbd> 100% · <kbd>+</kbd>/<kbd>-</kbd> Zoom</li>
+          <li>Lasso:<kbd>Enter</kbd>/double-click to close · <kbd>Backspace</kbd> undo anchor · <kbd>Alt</kbd> free follow</li>
+          <li>Suggest: click to grow · drag a box to constrain · refine with brush / grow / shrink</li>
+          <li><kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo · <kbd>⇧⌘Z</kbd> Redo</li>
+          <li><kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> Save · <kbd>?</kbd> toggle this panel</li>
+          <li>Suggest: click to include · <kbd>Alt</kbd>+click to exclude · drag box for range (local multi-point, not SAM2)</li>
         </ul>
       </aside>}
 
-      {flash && <div className={`toast toast-${flash.kind}`} role={flash.kind === 'error' ? 'alert' : 'status'}><span className="toast-icon">{flash.kind === 'success' ? <CheckCircle size={19} /> : flash.kind === 'error' ? <WarningCircle size={19} /> : <Info size={19} />}</span><span>{flash.message}</span><button type="button" aria-label="关闭通知" onClick={() => setFlash(null)}><X size={16} /></button></div>}
+      {flash && <div className={`toast toast-${flash.kind}`} role={flash.kind === 'error' ? 'alert' : 'status'}><span className="toast-icon">{flash.kind === 'success' ? <CheckCircle size={19} /> : flash.kind === 'error' ? <WarningCircle size={19} /> : <Info size={19} />}</span><span>{flash.message}</span><button type="button" aria-label="Dismiss notification" onClick={() => setFlash(null)}><X size={16} /></button></div>}
 
-      {jsonDialog && <div className="modal-scrim" role="presentation"><section className="leave-modal json-dialog" role="dialog" aria-modal="true" aria-labelledby="json-title"><button type="button" className="modal-close" aria-label="关闭 JSON" onClick={() => setJsonDialog(false)}><X size={17} /></button><h2 id="json-title">{jsonDialogType === 'proposal' ? '交给 Agent 的计划 JSON' : '交给 Agent 的标注 JSON'}</h2><p>{jsonDialogType === 'proposal' ? '包含图片哈希、当前建议与可能存在的确认信息。导入只创建新草稿，外来 confirmation 不会授予执行权限。' : '选区、意图和照片引用；不含图片字节或密钥。复制后可直接交给连接同一工作区的 Agent。'}</p><textarea aria-label={jsonDialogType === 'proposal' ? '计划 JSON' : '标注 JSON'} value={jsonText} readOnly onFocus={e => e.target.select()} spellCheck={false} /><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setJsonDialog(false)}>关闭</button><button type="button" className="button button-dark" onClick={() => void copyAnnotationJson()}>复制 JSON</button></div></section></div>}
+      {jsonDialog && <div className="modal-scrim" role="presentation"><section className="leave-modal json-dialog" role="dialog" aria-modal="true" aria-labelledby="json-title"><button type="button" className="modal-close" aria-label="Close JSON" onClick={() => setJsonDialog(false)}><X size={17} /></button><h2 id="json-title">{jsonDialogType === 'proposal' ? 'Plan JSON for an agent' : 'Annotation JSON for an agent'}</h2><p>{jsonDialogType === 'proposal' ? 'Includes the image hash, the current proposal and any confirmation. Import only creates a new draft; outside confirmations grant no execution rights.' : 'Regions, intents and the photo reference; no image bytes or keys. Copy it and hand it to an agent on the same workspace.'}</p><textarea aria-label={jsonDialogType === 'proposal' ? 'Plan JSON' : 'Annotation JSON'} value={jsonText} readOnly onFocus={e => e.target.select()} spellCheck={false} /><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setJsonDialog(false)}>Close</button><button type="button" className="button button-dark" onClick={() => void copyAnnotationJson()}>Copy JSON</button></div></section></div>}
 
-      {proposalExitPrompt && <div className="modal-scrim" role="presentation"><section className="leave-modal" role="dialog" aria-modal="true" aria-labelledby="proposal-exit-title"><button type="button" className="modal-close" aria-label="继续审阅建议" onClick={() => setProposalExitPrompt(false)}><X size={17} /></button><div className="modal-icon"><WarningCircle size={22} /></div><h2 id="proposal-exit-title">建议修改尚未保存</h2><p>{activeProposal?.status === 'draft' ? '保存会更新这份建议草稿，正式标注仍不变。也可以放弃本页的改动，再载入最新正式标注。' : '服务端已将此建议标为已处理，本页仍有本地改动，不能再保存到原建议。放弃本页改动后才能查看最新正式标注。'}</p><div className="modal-actions"><button type="button" className="button button-soft" onClick={() => setProposalExitPrompt(false)}>继续审阅</button><button type="button" className="button button-outline" onClick={() => void exitProposal(true)} disabled={busy === 'proposal-exit'}>放弃并查看正式标注</button><button type="button" className="button button-dark" onClick={() => void exitProposal(false)} disabled={busy === 'proposal-exit' || busy === 'proposal-save' || activeProposal?.status !== 'draft'}>{busy === 'proposal-exit' || busy === 'proposal-save' ? '正在处理…' : activeProposal?.status === 'draft' ? '保存草稿并退出' : '无法保存已处理建议'}</button></div></section></div>}
+      {proposalExitPrompt && <div className="modal-scrim" role="presentation"><section className="leave-modal" role="dialog" aria-modal="true" aria-labelledby="proposal-exit-title"><button type="button" className="modal-close" aria-label="Keep reviewing the proposal" onClick={() => setProposalExitPrompt(false)}><X size={17} /></button><div className="modal-icon"><WarningCircle size={22} /></div><h2 id="proposal-exit-title">Proposal changes not saved</h2><p>{activeProposal?.status === 'draft' ? 'Saving updates this proposal draft; the main annotations stay the same. You can also discard this page’s changes and load the latest annotations.' : 'The server marked this proposal as handled, and this page still has local changes that can’t be saved to it. Discard them to see the latest annotations.'}</p><div className="modal-actions"><button type="button" className="button button-soft" onClick={() => setProposalExitPrompt(false)}>Keep reviewing</button><button type="button" className="button button-outline" onClick={() => void exitProposal(true)} disabled={busy === 'proposal-exit'}>Discard and view annotations</button><button type="button" className="button button-dark" onClick={() => void exitProposal(false)} disabled={busy === 'proposal-exit' || busy === 'proposal-save' || activeProposal?.status !== 'draft'}>{busy === 'proposal-exit' || busy === 'proposal-save' ? 'Working…' : activeProposal?.status === 'draft' ? 'Save draft and exit' : 'Can’t save a handled proposal'}</button></div></section></div>}
 
-      {leavePrompt && <div className="modal-scrim" role="presentation"><section className="leave-modal" role="dialog" aria-modal="true" aria-labelledby="leave-title"><button type="button" className="modal-close" aria-label="继续编辑" onClick={() => setLeavePrompt(false)}><X size={17} /></button><div className="modal-icon"><WarningCircle size={22} /></div><h2 id="leave-title">{activeProposal ? '建议修改尚未保存' : '标注尚未保存'}</h2><p>{activeProposal ? '保存会更新建议草稿，正式标注不会改变。保存后再返回，或明确放弃这些修改。' : '当前编辑只保存在此页面。保存后再返回，或明确放弃这些修改。'}</p><div className="modal-actions"><button type="button" className="button button-soft" onClick={() => setLeavePrompt(false)}>继续编辑</button><button type="button" className="button button-outline" onClick={discardAndLeave}>放弃并返回</button><button type="button" className="button button-dark" onClick={() => void saveAndLeave()} disabled={busy === 'save' || busy === 'proposal-save'}>{busy === 'save' || busy === 'proposal-save' ? '正在保存…' : '保存并返回'}</button></div></section></div>}
+      {leavePrompt && <div className="modal-scrim" role="presentation"><section className="leave-modal" role="dialog" aria-modal="true" aria-labelledby="leave-title"><button type="button" className="modal-close" aria-label="Keep editing" onClick={() => setLeavePrompt(false)}><X size={17} /></button><div className="modal-icon"><WarningCircle size={22} /></div><h2 id="leave-title">{activeProposal ? 'Proposal changes not saved' : 'Annotations not saved'}</h2><p>{activeProposal ? 'Saving updates the proposal draft; the main annotations won’t change. Save and then go back, or explicitly discard these changes.' : 'Your edits are only on this page. Save and then go back, or explicitly discard these changes.'}</p><div className="modal-actions"><button type="button" className="button button-soft" onClick={() => setLeavePrompt(false)}>Keep editing</button><button type="button" className="button button-outline" onClick={discardAndLeave}>Discard and go back</button><button type="button" className="button button-dark" onClick={() => void saveAndLeave()} disabled={busy === 'save' || busy === 'proposal-save'}>{busy === 'save' || busy === 'proposal-save' ? 'Saving…' : 'Save and go back'}</button></div></section></div>}
 
       <input ref={photoInputRef} type="file" accept="image/jpeg,image/png" hidden onChange={event => void onPhotoInput(event)} />
       <input ref={packageInputRef} type="file" accept=".json,application/json" hidden onChange={event => void onPackageInput(event)} />

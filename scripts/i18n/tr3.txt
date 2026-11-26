@@ -1,0 +1,237 @@
+490	Magnetic lasso L
+491	Suggest G
+492	Pan H
+493	Canvas zoom
+494	Zoom out
+495	Zoom in
+496	+
+497	Point suggestions
+498	Multi-point suggest
+499	Incl
+500	· Excl
+501	Preparing MobileSAM…
+502	MobileSAM enabled (experimental) · first click will encode
+503	MobileSAM unavailable; still using local multi-point
+504	MobileSAM off · local multi-point
+505	SAM (experimental)
+506	Prompt points cleared
+507	Clear points
+508	Click = include · Alt+click = exclude · drag = box · falls back automatically if SAM fails
+509	Click or drag a box for a suggested selection · refine with brush/morphology · Esc to cancel
+510	Hold and draw, release to close · Space to pan · Esc to cancel
+511	$
+512	anchors · click to add · Backspace to undo · Enter/double-click to close · Space to pan
+513	Click to place anchors · Enter / double-click to close · Space to pan
+514	anchors · snaps only near strong edges · click to lock · Alt for free · Backspace to undo · Enter/double-click to close · Space to pan
+515	Click a start point · snaps only near clear edges · Alt disables snapping · Enter/double-click to close
+516	Fit
+517	Current photo base
+518	Refresh project grants
+519	Project grant status not loaded yet.
+520	Allow an agent to analyse this image
+521	This lets the selected client read this project’s image for analysis. The client may use a remote model; this grant doesn’t allow generation.
+522	Analysis client
+523	I allow
+524	client to analyse this project image
+525	Creating grant…
+526	Grant image analysis · 1 hour
+527	Allow GPT Image generation
+528	The image is forwarded through the ComfyUI node below to the remote GPT service; the final cloud route is set by that node’s private config. This grant allows at most 1 confirmed plan job and expires after 1 hour. Multi-region plans may trigger several remote generations/API requests; quota is counted per plan job.
+529	Destination
+530	Model
+531	Grant GPT Image · 1 plan job
+532	Remote GPT Image isn’t configured or enabled, so no grant can be created and no remote generation can run.
+533	Existing grants
+534	Image analysis
+535	Image generation
+536	Created
+537	Expires $
+538	No expiry
+539	Plan jobs $
+540	Grant uses $
+541	times
+542	Bound base:
+543	Revoking…
+544	Revoke
+545	This project has no grants. Nothing is granted until you tick the box and click a grant button.
+546	Project
+547	grant status
+548	Other agent
+549	Revoked · $
+550	Photo base changed
+551	Expired · $
+552	Quota used up
+553	Active
+554	Project image grants
+555	Only valid for the current base photo; every grant can be revoked
+556	items
+557	Proposal review
+558	Proposals are kept as drafts; they only reach the main annotations once you confirm.
+559	Refresh proposals
+560	Project proposal list
+561	Project proposals
+562	Loading…
+563	Untitled proposal
+564	Cancel proposal: $
+565	Cancel proposal
+566	Loading proposals
+567	No agent proposals yet
+568	The list loads from the local project service.
+569	External agents can create separate drafts for this project over MCP, then you review them here.
+570	Proposal details
+571	Proposal revision
+572	Preparing JSON…
+573	Copy plan JSON
+574	Proposal name
+575	Editing goal
+576	Processing backend
+577	No editing goal given.
+578	Backend
+579	Source
+580	Human
+581	Based on project revision
+582	· current
+583	· changed
+584	Proposal region type
+585	Edit area
+586	Keep area
+587	Canvas regions
+588	Edit
+589	Keep
+590	shapes
+591	Delete $
+592	+ New edit region
+593	New keep region
+594	Region name
+595	Region intent
+596	Describe what to change and which details to keep…
+597	Describe what this region should protect…
+598	Inward feather
+599	Feathering shrinks inward and never widens the edit area.
+600	Eraser size
+601	Brush size
+602	Select an existing region, or create an edit / keep region first.
+603	Edit suggestions
+604	enabled
+605	Region $
+606	Suggested region
+607	Enabled
+608	Disabled
+609	The agent gave no reason for this suggestion.
+610	Region · $
+611	Region not found
+612	Confidence
+613	No edit suggestions
+614	This plan doesn’t specify any executable edit regions yet.
+615	Protected objects
+616	Keep this region unchanged
+617	No extra keep regions; check the subject and the details that must stay.
+618	Confirmed, waiting for the agent to continue
+619	Confirmation ID
+620	The project base or annotations changed. This proposal can’t be confirmed against the old revision; ask the agent to create a new one from the current project.
+621	This plan uses GPT Image · remote
+622	. The image will be sent to that remote processing service.
+623	Choose a valid grant for this plan
+624	Choose a grant (never chosen automatically)
+625	· used
+626	unlimited
+627	plan jobs
+628	This submission is pending verification; continuing reuses the locally saved grantId and idempotency key.
+629	No valid GPT generation grant matches this photo base and destination. Create one under “Project image grants” above.
+630	Remote image generation is currently off.
+631	This plan uses local Qwen processing; no photo is sent remotely.
+632	Submitting / verifying…
+633	View progress
+634	Continue with the original grant and idempotency key
+635	Run confirmed plan
+636	Local Qwen is unavailable right now. Existing tasks can still be queried.
+637	Local idempotency record unavailable; new runs are disabled to avoid duplicate tasks.
+638	There are unsaved local changes; save or discard them before running the confirmed snapshot.
+639	Qwen · local
+640	Grant
+641	Waiting for step $
+642	step
+643	Step $
+644	· all done
+645	The canvas is showing this proposal draft. Brush, erase, rectangle and magnetic-lasso changes only go into the proposal.
+646	The canvas is showing this proposal snapshot, read-only. Exit to see the latest annotations.
+647	Saving…
+648	Save proposal changes
+649	Confirming…
+650	Save and confirm this plan
+651	Confirm this plan
+652	Unsaved changes stay on this page only; on a save conflict the draft stays here.
+653	Exit proposal and view annotations
+654	Review and adjust on the canvas
+655	Awaiting review
+656	Confirmed
+657	Stale
+658	Cancelled
+659	Qwen Image · local
+660	GPT Image · remote
+661	Time unknown
+662	Queued
+663	Running
+664	Status pending verification
+665	Merged candidate ready
+666	Run failed
+667	Model context area
+668	The context area helps the model understand the surroundings; only edit regions may change and keep regions stay as they are.
+669	Custom context
+670	Left (original px)
+671	Top (original px)
+672	Context width
+673	Context height
+674	Context $
+675	Stored in original pixels. It must contain the whole edit region and still meet the backend’s size limits after expanding.
+676	Automatically uses original-resolution context around the selection, without scaling the whole photo.
+677	Couldn’t compute the difference map (possibly a cross-origin image). Wipe compare still works.
+678	Couldn’t load the comparison base image.
+679	Couldn’t load the candidate image.
+680	Wipe compare canvas, left/right arrow keys to nudge
+681	Difference heatmap canvas
+682	Base
+683	Candidate
+684	Keep-area changes
+685	· hard limits passed
+686	· failed
+687	Outside edit area
+688	The server returned no keep-area pixel report
+689	Heatmap changes ≈
+690	px · max channel delta
+691	Preparing comparison…
+692	Exit comparison
+693	Couldn’t clear the local pending record; the server may already have confirmed or rejected it. Checking again still reuses the original idempotency key.
+694	Couldn’t read the local plan task record; submission blocked to avoid duplicate runs.
+695	Couldn’t parse the local plan task record; submission blocked to avoid duplicate runs.
+696	The local plan task record is malformed; submission blocked to avoid duplicate runs.
+697	Couldn’t save the plan task idempotency record; new submissions blocked to avoid duplicate runs.
+698	The local session returned no access token.
+699	The local service returned an unreadable response.
+700	Request failed (HTTP $
+701	), and the error response couldn’t be parsed.
+702	)
+703	Couldn’t read file (HTTP $
+704	This plan already has a pending submission; retries must use the original grant and can’t switch grantId.
+705	The local task record doesn’t match the server’s confirmed plan or grant; stopped submitting to avoid duplicate runs.
+706	The task returned by the server doesn’t match the confirmed plan or grant; the original idempotency key is kept, check the task status.
+707	Couldn’t read the selected file.
+708	Image encoding failed.
+709	The pending local task record is unreadable; new submissions blocked to avoid duplicate generation.
+710	The pending local task record is malformed; new submissions blocked to avoid duplicate generation.
+711	Couldn’t save the pending task record; submission blocked to avoid duplicate generation.
+712	Context area · not edit permission
+713	Grok Studio · Apple Pencil photo markup for Grok (based on MaskCanvas)
+714	Grok Studio · Photo editing
+715	MobileSAM encoding…
+716	MobileSAM encoding done
+717	MobileSAM encoding ran out of memory; fell back to local multi-point suggestions
+718	MobileSAM encoding failed: $
+719	MobileSAM inference ran out of memory; fell back to local multi-point suggestions
+720	MobileSAM inference failed: $
+721	Model unavailable HTTP $
+722	Loading MobileSAM…
+723	MobileSAM weights not installed (run npm run fetch:mobilesam)
+724	MobileSAM ready (experimental)
+725	MobileSAM out of memory; fell back to local multi-point suggestions
+726	MobileSAM failed to load: $

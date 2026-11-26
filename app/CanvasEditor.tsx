@@ -90,7 +90,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
   const spaceRef = useRef(false);
   const propsRef = useRef(props); propsRef.current = props;
   const rafRef = useRef<number | null>(null);
-  const [zoomLabel, setZoomLabel] = useState('适合');
+  const [zoomLabel, setZoomLabel] = useState('Fit');
   const [fitLabel, setFitLabel] = useState('…');
   const [lassoCount, setLassoCount] = useState(0);
   const [edgeError, setEdgeError] = useState('');
@@ -236,7 +236,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
     let live = true;
     const image = new Image(); edgeRef.current = null; imageRef.current = null;
     image.onload = () => { if (live) { imageRef.current = image; setEdgeError(''); scheduleDraw(); } };
-    image.onerror = () => { if (live) setEdgeError('照片无法载入，请重新打开项目。'); };
+    image.onerror = () => { if (live) setEdgeError('The photo couldn’t load; reopen the project.'); };
     image.src = props.imageUrl;
     return () => { live = false; image.onload = null; image.onerror = null; };
   }, [props.imageUrl, scheduleDraw]);
@@ -258,13 +258,13 @@ export function CanvasEditor(props: CanvasEditorProps) {
       ctx.drawImage(image, 0, 0, width, height);
       edgeRef.current = buildEdgeMap(ctx.getImageData(0, 0, width, height).data, width, height, props.width, props.height);
       return edgeRef.current;
-    } catch { setEdgeError('边缘分析不可用，可切换自由套索继续标注。'); return null; }
+    } catch { setEdgeError('Edge analysis unavailable; switch to the freehand lasso to keep annotating.'); return null; }
   };
   const clampPoint = (point: Point) => ({ x: Math.max(0, Math.min(props.width, point.x)), y: Math.max(0, Math.min(props.height, point.y)) });
   const eventPoint = (event: { clientX: number; clientY: number }) => sourcePoint(event.clientX, event.clientY, canvasRef.current!.getBoundingClientRect(), geometry());
   const commitPath = (lasso: Lasso, path: Point[]) => {
     const points = [...lasso.points, ...path.slice(1)];
-    if (points.length > 9000) { setEdgeError('套索过长，请分段选取或使用画笔修正。'); return false; }
+    if (points.length > 9000) { setEdgeError('The lasso is too long; select in parts or refine with the brush.'); return false; }
     lasso.points = points; lasso.anchors.push(points.length - 1); lasso.preview = [];
     setLassoCount(lasso.anchors.length); return true;
   };
@@ -299,14 +299,14 @@ export function CanvasEditor(props: CanvasEditorProps) {
     }
     lassoRef.current = null; setLassoCount(0);
     if (points.length >= 3 && points.length <= 10000) propsRef.current.onShape(lasso.regionId, lasso.kind, { type: 'polygon', points });
-    else if (points.length > 10000) setEdgeError('套索过长，请分段选取。');
+    else if (points.length > 10000) setEdgeError('The lasso is too long; select in parts.');
     scheduleDraw();
   };
   const cancel = () => { draftRef.current = null; suggestBoxRef.current = null; lassoRef.current = null; dragRef.current = null; setLassoCount(0); scheduleDraw(); };
 
   const applyZoom = useCallback((scale: number | null, anchor?: Point) => {
     const g = geometry(), p = propsRef.current;
-    if (scale === null) { viewRef.current = { scale: null, panX: 0, panY: 0 }; setZoomLabel('适合'); }
+    if (scale === null) { viewRef.current = { scale: null, panX: 0, panY: 0 }; setZoomLabel('Fit'); }
     else {
       const next = Math.min(8, Math.max(0.02, scale));
       const at = anchor ?? { x: g.width / 2, y: g.height / 2 };
@@ -340,10 +340,10 @@ export function CanvasEditor(props: CanvasEditorProps) {
   const runSuggest = (seed: Point, box?: { x: number; y: number; width: number; height: number }, promptsOverride?: PromptPoint[]) => {
     const p = propsRef.current;
     const image = imageRef.current;
-    if (!image) { setSuggestStatus('照片尚未载入。'); return; }
+    if (!image) { setSuggestStatus('The photo hasn’t loaded yet.'); return; }
     const prompts = promptsOverride ?? suggestPromptsRef.current;
     const wantSam = useSamRef.current && prompts.some(pt => pt.label === 1) && !(box && Math.abs(box.width) >= 6 && Math.abs(box.height) >= 6);
-    setSuggestStatus(wantSam ? 'MobileSAM（实验）分析中…' : '正在分析边缘与色彩…');
+    setSuggestStatus(wantSam ? 'MobileSAM (experimental) analysing…' : 'Analysing edges and colours…');
 
     const applyHeuristic = () => {
       const maxSide = 1280;
@@ -377,8 +377,8 @@ export function CanvasEditor(props: CanvasEditorProps) {
       p.onShape(p.activeRegionId, p.annotationKind, result.shape, { replaceLast });
       const pos = prompts.filter((pt: PromptPoint) => pt.label === 1).length;
       const neg = prompts.filter((pt: PromptPoint) => pt.label === 0).length;
-      const bounds = [result.boundedByEdge && '边缘', result.boundedByColour && '色彩', result.boundedBySize && '面积', result.boundedByBox && '框选'].filter(Boolean).join(' · ');
-      setSuggestStatus(`${engine} · ${result.pixels.toLocaleString()} px · 含${pos}/除${neg}${bounds ? ` · 止于${bounds}` : ''} · 继续点击精修`);
+      const bounds = [result.boundedByEdge && 'edge', result.boundedByColour && 'colour', result.boundedBySize && 'area', result.boundedByBox && 'box'].filter(Boolean).join(' · ');
+      setSuggestStatus(`${engine} · ${result.pixels.toLocaleString()} px · incl ${pos}/excl ${neg}${bounds ? ` · stopped at ${bounds}` : ''} · click again to refine`);
     };
 
     void (async () => {
@@ -403,13 +403,13 @@ export function CanvasEditor(props: CanvasEditorProps) {
             return;
           }
           const st = getMobileSamState();
-          setSuggestStatus(`${st.detail || 'MobileSAM 不可用'} · 回退本地多点…`);
+          setSuggestStatus(`${st.detail || 'MobileSAM unavailable'} · falling back to local multi-point…`);
         }
         const result = applyHeuristic();
-        if (!result) { setSuggestStatus('未找到可用区域。加点（含）或 Alt+点（排除）后再试。'); return; }
-        finish(result, wantSam ? '本地多点（回退）' : '本地多点');
+        if (!result) { setSuggestStatus('No usable region found. Add points (include) or Alt+click (exclude) and try again.'); return; }
+        finish(result, wantSam ? 'Local multi-point (fallback)' : 'Local multi-point');
       } catch {
-        setSuggestStatus('建议失败，可改用套索或画笔。');
+        setSuggestStatus('Suggestion failed; use the lasso or brush instead.');
       }
     })();
   };
@@ -438,11 +438,11 @@ export function CanvasEditor(props: CanvasEditorProps) {
       }
       suggestBoxRef.current = { start: point, end: point };
       event.currentTarget.setPointerCapture(event.pointerId);
-      setSuggestStatus('拖框约束 · 松手生成 · Alt+点击排除 · 继续点击追加包含点');
+      setSuggestStatus('Drag a box to constrain · release to generate · Alt+click to exclude · click again to add include points');
       scheduleDraw();
       return;
     }
-    if (p.tool === 'erase' && !p.regions.some(r => r.id === p.activeRegionId)) { setEdgeError('先选择要擦除的区域，再使用橡皮。'); return; }
+    if (p.tool === 'erase' && !p.regions.some(r => r.id === p.activeRegionId)) { setEdgeError('Select a region to erase from before using the eraser.'); return; }
     setEdgeError('');
     if (p.tool === 'magnetic' || p.tool === 'polygon') {
       const lasso = lassoRef.current;
@@ -535,29 +535,29 @@ export function CanvasEditor(props: CanvasEditorProps) {
   const isLasso = ['magnetic', 'polygon', 'lasso'].includes(props.tool);
   const isSuggest = props.tool === 'suggest';
   return <div className={`canvas-stage tool-${props.tool}`} ref={stageRef}>
-    {props.imageUrl ? <canvas ref={canvasRef} className="stage-canvas" aria-label="照片标注画布" tabIndex={0}
+    {props.imageUrl ? <canvas ref={canvasRef} className="stage-canvas" aria-label="Photo annotation canvas" tabIndex={0}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
       onPointerCancel={cancel} onLostPointerCapture={() => { if (draftRef.current) cancel(); }}
       onPointerLeave={() => { pointerRef.current = null; scheduleDraw(); }}
       onKeyDown={onKeyDown} onKeyUp={e => { if (e.key === ' ') spaceRef.current = false; }} onBlur={() => { spaceRef.current = false; }}
       onDoubleClick={e => { if (lassoRef.current) { e.preventDefault(); finishLasso(); } }} />
-      : <div className="canvas-empty"><strong>画布等待照片</strong><span>导入照片或从项目入口选择一个项目</span></div>}
-    {props.imageUrl && (props.tool === 'brush' || props.tool === 'erase') && <div className="canvas-tool-options" aria-label="笔刷选项">
-      <strong>{props.tool === 'erase' ? '橡皮' : '画笔'}</strong><label>直径 <input aria-label="笔刷直径" type="range" min="1" max="512" value={props.brushSize} onChange={e => props.onBrushSizeChange?.(Number(e.target.value))} /></label><span>{props.brushSize} px</span><small>滚轮 / [ ] 调大小 · Ctrl+滚轮缩放{props.tool === 'brush' ? ' · Alt 临时橡皮' : ''}</small>
+      : <div className="canvas-empty"><strong>Canvas waiting for a photo</strong><span>Import a photo or choose a project from the projects page</span></div>}
+    {props.imageUrl && (props.tool === 'brush' || props.tool === 'erase') && <div className="canvas-tool-options" aria-label="Brush options">
+      <strong>{props.tool === 'erase' ? 'Eraser' : 'Brush'}</strong><label>Size <input aria-label="Brush size" type="range" min="1" max="512" value={props.brushSize} onChange={e => props.onBrushSizeChange?.(Number(e.target.value))} /></label><span>{props.brushSize} px</span><small>Wheel / [ ] to resize · Ctrl+wheel to zoom{props.tool === 'brush' ? ' · Alt for temporary eraser' : ''}</small>
     </div>}
-    {props.imageUrl && isLasso && <div className="canvas-tool-options lasso-options" aria-label="套索选项">
-      <select aria-label="套索模式" value={props.tool} onChange={e => props.onToolChange?.(e.target.value as Tool)}><option value="magnetic">磁性套索</option><option value="lasso">自由套索</option><option value="polygon">多边形套索</option></select>
-      {props.tool === 'magnetic' && <><label>吸附范围 <input aria-label="磁性吸附范围" type="range" min="4" max="32" value={snapRadius} onChange={e => setSnapRadius(Number(e.target.value))} /></label><span>{snapRadius} px</span><label>边缘阈值 <input aria-label="边缘强度阈值" type="range" min="10" max="80" value={contrast} onChange={e => setContrast(Number(e.target.value))} /></label><span>{contrast}%</span><label>吸附强度 <input aria-label="吸附强度" type="range" min="0" max="100" value={snapStrength} onChange={e => setSnapStrength(Number(e.target.value))} /></label><span>{snapStrength}%</span><small>低=更自由 · 高=更贴边 · Alt 临时关闭</small></>}
+    {props.imageUrl && isLasso && <div className="canvas-tool-options lasso-options" aria-label="Lasso options">
+      <select aria-label="Lasso mode" value={props.tool} onChange={e => props.onToolChange?.(e.target.value as Tool)}><option value="magnetic">Magnetic lasso</option><option value="lasso">Freehand lasso</option><option value="polygon">Polygon lasso</option></select>
+      {props.tool === 'magnetic' && <><label>Snap radius <input aria-label="Magnetic snap radius" type="range" min="4" max="32" value={snapRadius} onChange={e => setSnapRadius(Number(e.target.value))} /></label><span>{snapRadius} px</span><label>Edge threshold <input aria-label="Edge strength threshold" type="range" min="10" max="80" value={contrast} onChange={e => setContrast(Number(e.target.value))} /></label><span>{contrast}%</span><label>Snap strength <input aria-label="Snap strength" type="range" min="0" max="100" value={snapStrength} onChange={e => setSnapStrength(Number(e.target.value))} /></label><span>{snapStrength}%</span><small>Low = freer · high = hugs edges · Alt to disable temporarily</small></>}
     </div>}
     {props.imageUrl && <div className="canvas-active-tool" aria-live="polite">{({
-      select: '选择 V', brush: '画笔 B', erase: '擦除 E', rect: '矩形 R', magnetic: '磁性套索 L', lasso: '自由套索', polygon: '多边形套索', suggest: '建议 G', move: '平移 H',
+      select: 'Select V', brush: 'Brush B', erase: 'Erase E', rect: 'Rectangle R', magnetic: 'Magnetic lasso L', lasso: 'Freehand lasso', polygon: 'Polygon lasso', suggest: 'Suggest G', move: 'Pan H',
     } as Record<string, string>)[props.tool] || props.tool}</div>}
-    {props.imageUrl && <div className="zoom-dock" aria-label="画布缩放">
-      <button type="button" aria-label="缩小" onClick={() => applyZoom(geometry().scale / 1.2)}>−</button><button type="button" className={zoomLabel === '适合' ? 'zoom-fit is-current' : 'zoom-fit'} onClick={() => applyZoom(null)}>适合</button>
-      <span className="zoom-value">{zoomLabel === '适合' ? fitLabel : zoomLabel}</span>
-      <button type="button" className={zoomLabel === '100%' ? 'zoom-fit is-current' : 'zoom-fit'} onClick={() => applyZoom(1)}>100%</button><button type="button" aria-label="放大" onClick={() => applyZoom(geometry().scale * 1.2)}>＋</button>
+    {props.imageUrl && <div className="zoom-dock" aria-label="Canvas zoom">
+      <button type="button" aria-label="Zoom out" onClick={() => applyZoom(geometry().scale / 1.2)}>−</button><button type="button" className={zoomLabel === 'Fit' ? 'zoom-fit is-current' : 'zoom-fit'} onClick={() => applyZoom(null)}>Fit</button>
+      <span className="zoom-value">{zoomLabel === 'Fit' ? fitLabel : zoomLabel}</span>
+      <button type="button" className={zoomLabel === '100%' ? 'zoom-fit is-current' : 'zoom-fit'} onClick={() => applyZoom(1)}>100%</button><button type="button" aria-label="Zoom in" onClick={() => applyZoom(geometry().scale * 1.2)}>+</button>
     </div>}
-    {props.imageUrl && isSuggest && <div className="canvas-tool-options" aria-label="点选建议"><strong>多点建议</strong><span>含 {suggestPrompts.filter((p: PromptPoint) => p.label === 1).length} · 除 {suggestPrompts.filter((p: PromptPoint) => p.label === 0).length}</span><label><input type="checkbox" checked={useSam} onChange={async (e) => { const on = e.target.checked; setUseSam(on); if (on) { setSuggestStatus('正在准备 MobileSAM…'); const ok = await ensureMobileSam(); const st = getMobileSamState(); setSuggestStatus(ok ? 'MobileSAM 已启用（实验）· 首次点击将编码' : (st.detail || 'MobileSAM 不可用，仍用本地多点')); if (!ok) setUseSam(false); } else { setSuggestStatus('已关闭 MobileSAM · 本地多点'); } }} /> SAM（实验）</label><button type="button" className="text-button" onClick={() => { setSuggestPrompts([]); setSuggestStatus('已清除提示点'); }}>清除点</button><small>点击=包含 · Alt+点击=排除 · 拖框=范围 · SAM 失败自动回退</small></div>}
-    {(edgeError || suggestStatus || isLasso || isSuggest) && <div className="canvas-hint" role="status">{edgeError || suggestStatus || (isSuggest ? '点击或拖框生成建议选区 · 画笔/形态学精修 · Esc 取消' : props.tool === 'lasso' ? '按住拖画，松开闭合 · 空格平移 · Esc 取消' : props.tool === 'polygon' ? (lassoCount ? `已设 ${lassoCount} 个锚点 · 点击加点 · Backspace 回退 · Enter/双击闭合 · 空格平移` : '点击放置锚点 · Enter / 双击闭合 · 空格平移') : lassoCount ? `已设 ${lassoCount} 个锚点 · 近强边缘才吸附 · 点击锁定 · Alt 自由 · Backspace 回退 · Enter/双击闭合 · 空格平移` : '点击起点 · 靠近清晰边缘才会吸附 · Alt 关闭吸附 · Enter/双击闭合')}</div>}
+    {props.imageUrl && isSuggest && <div className="canvas-tool-options" aria-label="Point suggestions"><strong>Multi-point suggest</strong><span>Incl {suggestPrompts.filter((p: PromptPoint) => p.label === 1).length} · Excl {suggestPrompts.filter((p: PromptPoint) => p.label === 0).length}</span><label><input type="checkbox" checked={useSam} onChange={async (e) => { const on = e.target.checked; setUseSam(on); if (on) { setSuggestStatus('Preparing MobileSAM…'); const ok = await ensureMobileSam(); const st = getMobileSamState(); setSuggestStatus(ok ? 'MobileSAM enabled (experimental) · first click will encode' : (st.detail || 'MobileSAM unavailable; still using local multi-point')); if (!ok) setUseSam(false); } else { setSuggestStatus('MobileSAM off · local multi-point'); } }} /> SAM (experimental)</label><button type="button" className="text-button" onClick={() => { setSuggestPrompts([]); setSuggestStatus('Prompt points cleared'); }}>Clear points</button><small>Click = include · Alt+click = exclude · drag = box · falls back automatically if SAM fails</small></div>}
+    {(edgeError || suggestStatus || isLasso || isSuggest) && <div className="canvas-hint" role="status">{edgeError || suggestStatus || (isSuggest ? 'Click or drag a box for a suggested selection · refine with brush/morphology · Esc to cancel' : props.tool === 'lasso' ? 'Hold and draw, release to close · Space to pan · Esc to cancel' : props.tool === 'polygon' ? (lassoCount ? `${lassoCount} anchors · click to add · Backspace to undo · Enter/double-click to close · Space to pan` : 'Click to place anchors · Enter / double-click to close · Space to pan') : lassoCount ? `${lassoCount} anchors · snaps only near strong edges · click to lock · Alt for free · Backspace to undo · Enter/double-click to close · Space to pan` : 'Click a start point · snaps only near clear edges · Alt disables snapping · Enter/double-click to close')}</div>}
   </div>;
 }

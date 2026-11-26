@@ -161,6 +161,6 @@ export function drawContextRect(
   ctx.setLineDash([]);
   ctx.fillStyle = '#395b5e';
   ctx.font = '11px sans-serif';
-  ctx.fillText('参考范围 · 非编辑授权', g.x + context.x * g.scale + 5, g.y + context.y * g.scale + 15);
+  ctx.fillText('Context area · not edit permission', g.x + context.x * g.scale + 5, g.y + context.y * g.scale + 15);
   ctx.restore();
 }

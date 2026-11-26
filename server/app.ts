@@ -53,9 +53,9 @@ export function createApp(options: CreateAppOptions = {}) {
   const token = options.token ?? randomBytes(32).toString('base64url');
   const capabilities: Capabilities = options.capabilities ?? {
     localCore: true,
-    qwen: { available: false, reason: 'Qwen 尚未连接' },
-    gpt: { available: false, reason: '未配置 GPT Image 后端' },
-    vision: { available: false, reason: '未配置本地图像观察服务' },
+    qwen: { available: false, reason: 'Qwen not connected' },
+    gpt: { available: false, reason: 'GPT Image backend not configured' },
+    vision: { available: false, reason: 'Local image observation service not configured' },
   };
   app.disable('x-powered-by');
   app.locals.store = store;

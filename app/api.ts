@@ -61,12 +61,36 @@ export type PendingPlanJobSubmission = {
 const pendingJobsKey = 'maskcanvas.pendingJobs.v1';
 const pendingPlanJobsKey = 'maskcanvas.pendingPlanJobs.v1';
 
+
+/** The forked MaskCanvas core still produces some server messages in Chinese; show a clean English line instead. */
+const CJK = /[\u3400-\u9fff\uff00-\uffef]/;
+const CODE_MESSAGES: Record<string, string> = {
+  INVALID_SESSION: 'Your session expired. Reload the page and try again.',
+  LOCAL_ONLY: 'This server only accepts requests from this computer or an allowed network address.',
+  INVALID_ORIGIN: 'Request blocked: the page origin is not allowed by the server.',
+  REQUEST_TOO_LARGE: 'The request is too large.',
+  INVALID_JSON: 'The request JSON is invalid.',
+  INVALID_REQUEST: 'The request data is invalid.',
+  INTERNAL_ERROR: 'The server hit an error while processing this request.',
+  NOT_FOUND: 'Not found.',
+  REVISION_CONFLICT: 'The project changed on the server (revision conflict). Reload and try again.',
+  PROJECT_NOT_FOUND: 'Project not found.',
+  INVALID_IMAGE: 'The image could not be read. Use a JPEG or PNG under 50 MB.',
+};
+export function englishServerMessage(message: string, code: string, status = 0): string {
+  if (!CJK.test(message)) return message;
+  const known = CODE_MESSAGES[code];
+  if (known) return known;
+  const words = code.replace(/[_-]+/g, ' ').toLowerCase().trim();
+  return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}${status ? ` (HTTP ${status})` : ''}.` : `Request failed${status ? ` (HTTP ${status})` : ''}.`;
+}
+
 export class ApiError extends Error {
   code: string;
   status: number;
 
   constructor(message: string, code = 'request_failed', status = 0) {
-    super(message);
+    super(englishServerMessage(message, code, status));
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
@@ -78,9 +102,9 @@ function readPendingJobs(): PendingJobSubmission[] {
   if (!raw) return [];
   let parsed: unknown;
   try { parsed = JSON.parse(raw); }
-  catch { throw new ApiError('待核对的本地任务记录无法读取；为避免重复生成，已阻止提交新任务。', 'PENDING_JOB_RECORD_INVALID'); }
+  catch { throw new ApiError('The pending local task record is unreadable; new submissions blocked to avoid duplicate generation.', 'PENDING_JOB_RECORD_INVALID'); }
   if (!Array.isArray(parsed) || parsed.some(item => !item || typeof item.projectId !== 'string' || !Number.isInteger(item.revision) || typeof item.regionId !== 'string' || typeof item.idempotencyKey !== 'string')) {
-    throw new ApiError('待核对的本地任务记录格式无效；为避免重复生成，已阻止提交新任务。', 'PENDING_JOB_RECORD_INVALID');
+    throw new ApiError('The pending local task record is malformed; new submissions blocked to avoid duplicate generation.', 'PENDING_JOB_RECORD_INVALID');
   }
   return parsed as PendingJobSubmission[];
 }
@@ -94,7 +118,7 @@ function writePendingJob(submission: PendingJobSubmission): void {
   const current = readPendingJobs();
   const next = [...current.filter(item => !(item.projectId === submission.projectId && item.revision === submission.revision && item.regionId === submission.regionId)), submission];
   try { sessionStorage.setItem(pendingJobsKey, JSON.stringify(next)); }
-  catch { throw new ApiError('无法保存任务待核对记录；为避免重复生成，已阻止任务提交。', 'PENDING_JOB_STORAGE_UNAVAILABLE'); }
+  catch { throw new ApiError('Couldn’t save the pending task record; submission blocked to avoid duplicate generation.', 'PENDING_JOB_STORAGE_UNAVAILABLE'); }
 }
 
 function clearPendingJob(submission: PendingJobSubmission): void {
@@ -102,19 +126,19 @@ function clearPendingJob(submission: PendingJobSubmission): void {
   const next = current.filter(item => !(item.projectId === submission.projectId && item.revision === submission.revision && item.regionId === submission.regionId && item.idempotencyKey === submission.idempotencyKey));
   if (next.length === current.length) return;
   try { sessionStorage.setItem(pendingJobsKey, JSON.stringify(next)); }
-  catch { throw new ApiError('无法清除本地待核对记录；服务端状态可能已确认或拒绝。再次核对仍会复用原幂等键。', 'PENDING_JOB_STORAGE_UNAVAILABLE'); }
+  catch { throw new ApiError('Couldn’t clear the local pending record; the server may already have confirmed or rejected it. Checking again still reuses the original idempotency key.', 'PENDING_JOB_STORAGE_UNAVAILABLE'); }
 }
 
 function readPendingPlanJobs(): PendingPlanJobSubmission[] {
   let raw: string | null;
   try { raw = localStorage.getItem(pendingPlanJobsKey); }
-  catch { throw new ApiError('无法读取本地计划任务记录；为避免重复执行，已阻止提交。', 'PENDING_PLAN_JOB_STORAGE_UNAVAILABLE'); }
+  catch { throw new ApiError('Couldn’t read the local plan task record; submission blocked to avoid duplicate runs.', 'PENDING_PLAN_JOB_STORAGE_UNAVAILABLE'); }
   if (!raw) return [];
   let parsed: unknown;
   try { parsed = JSON.parse(raw); }
-  catch { throw new ApiError('本地计划任务记录无法解析；为避免重复执行，已阻止提交。', 'PENDING_PLAN_JOB_RECORD_INVALID'); }
+  catch { throw new ApiError('Couldn’t parse the local plan task record; submission blocked to avoid duplicate runs.', 'PENDING_PLAN_JOB_RECORD_INVALID'); }
   if (!Array.isArray(parsed) || parsed.some(item => !item || typeof item.projectId !== 'string' || typeof item.proposalId !== 'string' || typeof item.confirmationId !== 'string' || typeof item.idempotencyKey !== 'string' || item.jobId !== undefined && typeof item.jobId !== 'string' || item.grantId !== undefined && typeof item.grantId !== 'string')) {
-    throw new ApiError('本地计划任务记录格式无效；为避免重复执行，已阻止提交。', 'PENDING_PLAN_JOB_RECORD_INVALID');
+    throw new ApiError('The local plan task record is malformed; submission blocked to avoid duplicate runs.', 'PENDING_PLAN_JOB_RECORD_INVALID');
   }
   return parsed as PendingPlanJobSubmission[];
 }
@@ -123,7 +147,7 @@ function writePendingPlanJob(submission: PendingPlanJobSubmission): void {
   const current = readPendingPlanJobs();
   const next = [...current.filter(item => !(item.projectId === submission.projectId && item.proposalId === submission.proposalId && item.confirmationId === submission.confirmationId)), submission];
   try { localStorage.setItem(pendingPlanJobsKey, JSON.stringify(next)); }
-  catch { throw new ApiError('无法保存计划任务幂等记录；为避免重复执行，已阻止提交新任务。', 'PENDING_PLAN_JOB_STORAGE_UNAVAILABLE'); }
+  catch { throw new ApiError('Couldn’t save the plan task idempotency record; new submissions blocked to avoid duplicate runs.', 'PENDING_PLAN_JOB_STORAGE_UNAVAILABLE'); }
 }
 
 export function getPendingPlanJobSubmissions(projectId?: string): PendingPlanJobSubmission[] {
@@ -137,7 +161,7 @@ class ApiClient {
   async openSession(): Promise<void> {
     const response = await fetch('/api/session');
     const body = (await this.readJson(response)) as Session;
-    if (!body?.token) throw new ApiError('本地会话未返回访问令牌。', 'invalid_session');
+    if (!body?.token) throw new ApiError('The local session returned no access token.', 'invalid_session');
     this.token = body.token;
   }
 
@@ -145,12 +169,12 @@ class ApiClient {
     let body: unknown;
     try { body = await response.json(); }
     catch {
-      if (response.ok) throw new ApiError('本地服务返回了无法解析的响应。', 'INVALID_RESPONSE', response.status);
-      throw new ApiError(`请求失败（HTTP ${response.status}），且错误响应无法解析。`, 'INVALID_ERROR_RESPONSE', response.status);
+      if (response.ok) throw new ApiError('The local service returned an unreadable response.', 'INVALID_RESPONSE', response.status);
+      throw new ApiError(`Request failed (HTTP ${response.status}), and the error response couldn’t be parsed.`, 'INVALID_ERROR_RESPONSE', response.status);
     }
     if (!response.ok) {
       const errorBody = body as ApiErrorBody;
-      throw new ApiError(errorBody.error?.message || `请求失败（HTTP ${response.status}）`, errorBody.error?.code, response.status);
+      throw new ApiError(errorBody.error?.message || `Request failed (HTTP ${response.status})`, errorBody.error?.code, response.status);
     }
     return body;
   }
@@ -167,7 +191,7 @@ class ApiClient {
     const response = await fetch(path, { headers: { 'x-maskcanvas-token': this.token } });
     if (!response.ok) {
       const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-      throw new ApiError(body.error?.message || `无法读取文件（HTTP ${response.status}）`, body.error?.code, response.status);
+      throw new ApiError(body.error?.message || `Couldn’t read file (HTTP ${response.status})`, body.error?.code, response.status);
     }
     return response.blob();
   }
@@ -307,10 +331,10 @@ class ApiClient {
 
   async createPlanJob(projectId: string, proposalId: string, confirmationId: string, grantId?: string): Promise<PlanJob> {
     const current = readPendingPlanJobs().find(item => item.projectId === projectId && item.proposalId === proposalId && item.confirmationId === confirmationId);
-    if (current && current.grantId !== grantId) throw new ApiError('这份计划已有待核对提交；重试必须使用原授权，不能切换 grantId。', 'PLAN_JOB_GRANT_CONFLICT', 409);
+    if (current && current.grantId !== grantId) throw new ApiError('This plan already has a pending submission; retries must use the original grant and can’t switch grantId.', 'PLAN_JOB_GRANT_CONFLICT', 409);
     if (current?.jobId) {
       const job = await this.getJob(current.jobId);
-      if (job.proposalId !== proposalId || job.confirmationId !== confirmationId || job.grantId !== current.grantId) throw new ApiError('本地任务记录与服务端确认计划或授权不匹配；为避免重复执行，已停止继续提交。', 'PLAN_JOB_RECORD_MISMATCH', 409);
+      if (job.proposalId !== proposalId || job.confirmationId !== confirmationId || job.grantId !== current.grantId) throw new ApiError('The local task record doesn’t match the server’s confirmed plan or grant; stopped submitting to avoid duplicate runs.', 'PLAN_JOB_RECORD_MISMATCH', 409);
       return job;
     }
     const submission = current ?? { projectId, proposalId, confirmationId, idempotencyKey: crypto.randomUUID(), ...(grantId ? { grantId } : {}) };
@@ -320,7 +344,7 @@ class ApiClient {
       body: JSON.stringify({ proposalId, confirmationId, idempotencyKey: submission.idempotencyKey, ...(submission.grantId ? { grantId: submission.grantId } : {}) }),
       signal: AbortSignal.timeout(45_000),
     });
-    if (job.proposalId !== proposalId || job.confirmationId !== confirmationId || job.grantId !== submission.grantId) throw new ApiError('服务端返回的任务与确认计划或授权不匹配；原幂等键已保留，请核对任务状态。', 'PLAN_JOB_RESPONSE_MISMATCH', 502);
+    if (job.proposalId !== proposalId || job.confirmationId !== confirmationId || job.grantId !== submission.grantId) throw new ApiError('The task returned by the server doesn’t match the confirmed plan or grant; the original idempotency key is kept, check the task status.', 'PLAN_JOB_RESPONSE_MISMATCH', 502);
     writePendingPlanJob({ ...submission, jobId: job.id });
     return job;
   }
@@ -364,8 +388,8 @@ export const api = new ApiClient();
 export function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('无法读取所选文件。'));
-    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('图片编码失败。')));
+    reader.onerror = () => reject(new Error('Couldn’t read the selected file.'));
+    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Image encoding failed.')));
     reader.readAsDataURL(file);
   });
 }

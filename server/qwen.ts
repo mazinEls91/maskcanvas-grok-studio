@@ -218,10 +218,10 @@ export class QwenJobs {
     try {
       const info = await this.json('/object_info/CLIProxyAPIGPTImage2', undefined, 8000);
       return { ...checkGptCapability(info, true, target.modelId as GptProviderModel), ...target };
-    } catch (error) { return { available: false, reason: `GPT 节点预检失败：${error instanceof Error ? error.message : '未知错误'}`, ...target }; }
+    } catch (error) { return { available: false, reason: `GPT node preflight failed: ${error instanceof Error ? error.message : 'unknown error'}`, ...target }; }
   }
   async capability() {
-    if (!this.host) return { available: false, reason: '未配置本地 Qwen 地址；可标注、导入候选与导出编辑包' };
+    if (!this.host) return { available: false, reason: 'Local Qwen address not configured; you can still annotate, import candidates and export edit packages' };
     if (this.cachedCapability && Date.now() - this.cachedCapability.at < 15_000) return this.cachedCapability.result;
     let result: { available: boolean; reason: string };
     try {
@@ -241,8 +241,8 @@ export class QwenJobs {
         const options = info[node]?.input?.required?.[field]?.[0];
         if (!Array.isArray(options) || !options.includes(model)) throw new Error(`缺少模型 ${model}`);
       }
-      result = { available: true, reason: '本地 Qwen 节点/模型预检通过；候选仍需实际生成与验收' };
-    } catch (error) { result = { available: false, reason: `Qwen 预检失败：${error instanceof Error ? error.message : '未知错误'}` }; }
+      result = { available: true, reason: 'Local Qwen node/model preflight passed; candidates still need real generation and review' };
+    } catch (error) { result = { available: false, reason: `Qwen preflight failed: ${error instanceof Error ? error.message : 'unknown error'}` }; }
     this.cachedCapability = { at: Date.now(), result };
     return result;
   }
@@ -374,7 +374,7 @@ export class QwenJobs {
       if (this.records.some((r) => r.status === 'running')) {
         let changed = false;
         for (const queued of this.records.filter(record => record.status === 'queued')) {
-          const reason = '等待 MaskCanvas 前序生成完成；空闲后会自动继续，无需再次提交。';
+          const reason = 'Waiting for the previous generation to finish; it continues automatically, no need to resubmit.';
           if (queued.waitReason !== reason) { queued.waitReason = reason; queued.updatedAt = new Date().toISOString(); changed = true; }
         }
         if (changed) await this.save();
@@ -385,7 +385,7 @@ export class QwenJobs {
       try {
         const queue = await this.json('/queue');
         if (queue.queue_running?.length || queue.queue_pending?.length) {
-          const reason = `等待 ComfyUI 空闲：当前有 ${queue.queue_running?.length ?? 0} 个运行任务、${queue.queue_pending?.length ?? 0} 个排队任务。本步骤尚未提交，空闲后会自动继续，无需再次提交。`;
+          const reason = `Waiting for ComfyUI to be idle: ${queue.queue_running?.length ?? 0} running and ${queue.queue_pending?.length ?? 0} queued tasks. This step isn't submitted yet and continues automatically once idle.`;
           if (next.waitReason !== reason) { next.waitReason = reason; next.updatedAt = new Date().toISOString(); await this.save(); }
           return;
         }

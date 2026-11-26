@@ -362,11 +362,11 @@ test('automatic polling explains an external GPU wait and completes the original
     }
   };
   await until(async () => Boolean((await jobs.get(job.id)).waitReason));
-  assert.match((await jobs.get(job.id)).waitReason!, /ComfyUI 空闲.*1 个运行任务/);
+  assert.match((await jobs.get(job.id)).waitReason!, /ComfyUI to be idle: 1 running/);
   assert.equal((await jobs.get(job.id)).status, 'queued');
   assert.equal(comfy.posts.length, 0);
   const persisted = JSON.parse(await readFile(path.join(root, 'jobs.json'), 'utf8'));
-  assert.match(persisted[0].waitReason, /无需再次提交/);
+  assert.match(persisted[0].waitReason, /continues automatically once idle/);
   comfy.externalBusy(false);
   await until(async () => (await jobs.get(job.id)).status === 'running');
   assert.equal((await jobs.get(job.id)).waitReason, undefined);

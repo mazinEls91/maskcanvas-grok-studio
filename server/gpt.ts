@@ -94,41 +94,41 @@ export function checkGptCapability(
   sizeHint: GptSizeHint = DEFAULT_SIZE_HINT,
 ): GptCapability {
   if (!configured) {
-    return { available: false, reason: 'GPT Image 远端执行已禁用；需要显式启用并配置 CLIProxy API 节点后才能使用。' };
+    return { available: false, reason: 'Remote GPT Image execution is disabled; it must be explicitly enabled and a CLIProxy API node configured.' };
   }
   if (!isRecord(info) || !isRecord(info[GPT_NODE])) {
-    return { available: false, reason: `缺少 ${GPT_NODE} 节点，GPT Image 远端能力不可用。` };
+    return { available: false, reason: `Missing ${GPT_NODE} node; remote GPT Image is unavailable.` };
   }
 
   const nodeInfo = info[GPT_NODE];
   const inputRoot = isRecord(nodeInfo.input) ? nodeInfo.input : null;
-  if (!inputRoot) return { available: false, reason: `${GPT_NODE} 未报告有效输入参数。` };
+  if (!inputRoot) return { available: false, reason: `${GPT_NODE} reported no valid inputs.` };
 
   const required = isRecord(inputRoot.required) ? inputRoot.required : {};
   const optional = isRecord(inputRoot.optional) ? inputRoot.optional : {};
   const allInputs = { ...required, ...optional };
   const requiredNames = ['provider_model', 'prompt', 'mode', 'aspect_ratio', 'size_hint', 'seed'];
   const missing = requiredNames.filter(name => !hasInput(allInputs, name));
-  if (missing.length) return { available: false, reason: `${GPT_NODE} 缺少必需参数：${missing.join('、')}。` };
+  if (missing.length) return { available: false, reason: `${GPT_NODE} is missing required inputs: ${missing.join(', ')}.` };
 
   const modelLabel = GPT_PROVIDER_MODEL_LABELS[providerModel];
-  if (!modelLabel) return { available: false, reason: `不支持的 GPT Image provider_model ID：${String(providerModel)}。` };
+  if (!modelLabel) return { available: false, reason: `Unsupported GPT Image provider_model ID: ${String(providerModel)}.` };
   const modelValues = enumValues(allInputs.provider_model);
-  if (!modelValues?.includes(modelLabel)) return { available: false, reason: `${GPT_NODE} 未提供所选模型：${modelLabel}。` };
+  if (!modelValues?.includes(modelLabel)) return { available: false, reason: `${GPT_NODE} doesn't offer the selected model: ${modelLabel}.` };
 
   const modeValues = enumValues(allInputs.mode);
-  if (!modeValues?.includes('edit')) return { available: false, reason: `${GPT_NODE} 未提供 edit 模式。` };
+  if (!modeValues?.includes('edit')) return { available: false, reason: `${GPT_NODE} doesn't offer edit mode.` };
   const aspectValues = enumValues(allInputs.aspect_ratio);
-  if (!aspectValues?.includes(aspectRatio)) return { available: false, reason: `${GPT_NODE} 未提供所选 aspect_ratio=${String(aspectRatio)}。` };
+  if (!aspectValues?.includes(aspectRatio)) return { available: false, reason: `${GPT_NODE} doesn't offer aspect_ratio=${String(aspectRatio)}.` };
   const sizeValues = enumValues(allInputs.size_hint);
-  if (!sizeValues?.includes(sizeHint)) return { available: false, reason: `${GPT_NODE} 未提供所选 size_hint=${String(sizeHint)}。` };
+  if (!sizeValues?.includes(sizeHint)) return { available: false, reason: `${GPT_NODE} doesn't offer size_hint=${String(sizeHint)}.` };
 
   if (!hasInput(optional, 'image') && !hasInput(required, 'image')) {
-    return { available: false, reason: `${GPT_NODE} 缺少参考图片输入 image。` };
+    return { available: false, reason: `${GPT_NODE} is missing the reference image input.` };
   }
 
   return {
     available: true,
-    reason: `已检测到 ${GPT_NODE} edit 模式、${modelLabel}、aspect_ratio=${aspectRatio} 与 size_hint=${sizeHint}。参考图会发送至远端；seed 不保证生成结果确定。`,
+    reason: `Detected ${GPT_NODE} edit mode, ${modelLabel}, aspect_ratio=${aspectRatio} and size_hint=${sizeHint}. The reference image is sent remotely; seed doesn't guarantee deterministic output.`,
   };
 }

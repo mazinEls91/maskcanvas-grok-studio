@@ -47,7 +47,7 @@ it('rebinds matching annotation JSON into a review draft and leaves target manua
   assert.deepEqual(edit.context, { x: 1, y: 1, width: 8, height: 8 });
   assert.ok(rebound.proposal.regions.some(region => region.id === 'source-protection' && region.kind === 'keep'));
   assert.ok(rebound.proposal.regions.some(region => region.id === 'target-protection' && region.kind === 'keep'), 'target keep protections remain in the draft');
-  assert.deepEqual(rebound.proposal.suggestions, [{ regionId: edit.id, reason: '从外部标注 JSON 绑定', enabled: true }]);
+  assert.deepEqual(rebound.proposal.suggestions, [{ regionId: edit.id, reason: 'Bound from external annotation JSON', enabled: true }]);
   assert.deepEqual((await store.getProject(target.id)).regions, targetAnnotated.regions, 'rebinding only creates a draft');
   assert.equal((await proposals.list(target.id)).length, 1);
 });

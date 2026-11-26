@@ -171,7 +171,7 @@ export async function proposeRegionsFromImageBytes(
         feather: 2,
         shapes: [shape],
       },
-      reason: `边缘+色彩洪水填充 · 种子 (${Math.round(seed.x * outX)}, ${Math.round(seed.y * outY)}) · ${result.pixels.toLocaleString()} px（预览尺度）`,
+      reason: `Edge + colour flood fill · seed (${Math.round(seed.x * outX)}, ${Math.round(seed.y * outY)}) · ${result.pixels.toLocaleString()} px (preview scale)`,
       confidence,
       pixels: Math.round(result.pixels * outX * outY),
       seed: { x: Math.round(seed.x * outX), y: Math.round(seed.y * outY) },
