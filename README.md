@@ -59,7 +59,7 @@ npm run start:lan    # binds 0.0.0.0; prints the LAN URLs
 | POST | `/api/projects/:id/grok/submit` | `{ revision }` → builds the package, calls the client, imports a candidate |
 | GET | `/api/projects/:id/grok/submissions[/:sid/<file>]` | history, package files and `.zip` |
 
-Each send is stored in `data/projects/<id>/grok/submissions/<id>/`: `source.png`, `annotated.png`,
+Each send is stored in `projects/<projectId>/grok/submissions/<id>/` (or under `MASKCANVAS_DATA_DIR`): `source.png`, `annotated.png`,
 `references/reference-N-<role>.png`, `masks/region-N.png` (+ `-keep`), `annotations.json`, `instructions.json`,
 `prompt.txt`, `grok-response.txt`, `grok-candidate.png`, `submission.json` and a zip of all of it.
 The returned image is composited by the store with edit/keep mask protection, so pixels outside the instructed edit
