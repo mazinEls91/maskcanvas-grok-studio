@@ -56,3 +56,27 @@ it('exports numbered regions with original-pixel boxes and intents, and renders 
     assert.deepEqual(px(5, 190), [120, 140, 160], 'outside regions untouched');
   } finally { close(); }
 });
+
+it('stores reference-face photos per project (normalised PNG), lists, serves and deletes them', async () => {
+  const { base, headers, project, close } = await startTestApp();
+  try {
+    const jpeg = await sharp({ create: { width: 900, height: 1200, channels: 3, background: { r: 200, g: 150, b: 120 } } }).jpeg().toBuffer();
+    const denied = await fetch(`${base}/api/projects/${project.id}/references`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(denied.status, 403, 'mutations need the session token');
+    const res = await fetch(`${base}/api/projects/${project.id}/references`, { method: 'POST', headers, body: JSON.stringify({ name: 'Dad', role: 'face', imageDataUrl: `data:image/jpeg;base64,${jpeg.toString('base64')}` }) });
+    assert.equal(res.status, 201);
+    const ctx = await res.json() as { references: Array<{ id: string; role: string; width: number; height: number }> };
+    assert.equal(ctx.references.length, 1);
+    assert.equal(ctx.references[0].role, 'face');
+    assert.deepEqual([ctx.references[0].width, ctx.references[0].height], [900, 1200]);
+    const img = await fetch(`${base}/api/projects/${project.id}/references/${ctx.references[0].id}`);
+    assert.equal(img.headers.get('content-type'), 'image/png');
+    const bad = await fetch(`${base}/api/projects/${project.id}/references`, { method: 'POST', headers, body: JSON.stringify({ name: 'x', role: 'face', imageDataUrl: 'data:text/plain;base64,aGk=' }) });
+    assert.equal(bad.status, 400);
+    const traversal = await fetch(`${base}/api/projects/${project.id}/references/..%2F..%2Fproject.json`);
+    assert.equal(traversal.status, 404);
+    const del = await fetch(`${base}/api/projects/${project.id}/references/${ctx.references[0].id}`, { method: 'DELETE', headers });
+    assert.equal(del.status, 200);
+    assert.equal(((await del.json()) as { references: unknown[] }).references.length, 0);
+  } finally { close(); }
+});

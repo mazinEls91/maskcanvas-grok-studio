@@ -85,6 +85,9 @@ export function englishServerMessage(message: string, code: string, status = 0):
   return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)}${status ? ` (HTTP ${status})` : ''}.` : `Request failed${status ? ` (HTTP ${status})` : ''}.`;
 }
 
+export interface ReferencePhoto { id: string; name: string; role: 'face' | 'style' | 'other'; asset: string; width: number; height: number; createdAt: string }
+export interface GrokContext { schemaVersion: 1; globalInstructions: string; useCase: string | null; speechLanguage: string; updatedAt: string; references: ReferencePhoto[] }
+
 export class ApiError extends Error {
   code: string;
   status: number;
@@ -372,6 +375,26 @@ class ApiClient {
 
   async importPackage(dataBase64: string) {
     return this.request<Project>('/api/import-package', { method: 'POST', body: JSON.stringify({ dataBase64 }) });
+  }
+
+  getGrokContext(projectId: string) {
+    return this.request<GrokContext>(`/api/projects/${encodeURIComponent(projectId)}/grok-context`);
+  }
+
+  updateGrokContext(projectId: string, body: Partial<Pick<GrokContext, 'globalInstructions' | 'useCase' | 'speechLanguage'>>) {
+    return this.request<GrokContext>(`/api/projects/${encodeURIComponent(projectId)}/grok-context`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+
+  uploadReference(projectId: string, body: { name: string; role: ReferencePhoto['role']; imageDataUrl: string }) {
+    return this.request<GrokContext>(`/api/projects/${encodeURIComponent(projectId)}/references`, { method: 'POST', body: JSON.stringify(body) });
+  }
+
+  deleteReference(projectId: string, refId: string) {
+    return this.request<GrokContext>(`/api/projects/${encodeURIComponent(projectId)}/references/${encodeURIComponent(refId)}`, { method: 'DELETE' });
+  }
+
+  referenceUrl(projectId: string, refId: string) {
+    return `/api/projects/${encodeURIComponent(projectId)}/references/${encodeURIComponent(refId)}`;
   }
 
   projectFile(id: string, endpoint: 'export' | 'package' | 'annotated.png') {

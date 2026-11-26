@@ -48,10 +48,11 @@ import { AnnotateHistory, type AnnotateSnapshot } from './annotate-history';
 import type { ReviewCompareMode } from './canvas-diff';
 import { numberRegions, regionTags } from '../packages/shared/region-numbers';
 import { drawRegionBadges } from './region-badges';
+import { GrokPanel } from './GrokPanel';
 import './styles.css';
 
 type Page = 'projects' | 'packages' | 'settings' | 'editor';
-type EditorTab = 'retouch' | 'annotate' | 'collab' | 'jobs';
+type EditorTab = 'retouch' | 'annotate' | 'grok' | 'collab' | 'jobs';
 type Flash = { kind: 'success' | 'error' | 'info'; message: string } | null;
 
 function makeId(): string {
@@ -1645,6 +1646,7 @@ export default function App() {
             <nav className="editor-tabs" aria-label="Workspace">
               <button type="button" className={tab === 'retouch' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('retouch')} disabled={Boolean(activeProposal)}>Edit</button>
               <button type="button" className={tab === 'annotate' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('annotate')} disabled={Boolean(activeProposal)}>Annotate</button>
+              <button type="button" className={tab === 'grok' ? 'editor-tab active grok-tab' : 'editor-tab grok-tab'} onClick={() => setTab('grok')} disabled={Boolean(activeProposal)}>Grok</button>
               <button type="button" className={tab === 'collab' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('collab')}>Collaborate</button>
               <button type="button" className={tab === 'jobs' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('jobs')} disabled={Boolean(activeProposal)}>Tasks{(hasPendingJob || jobs.some(job => ['queued', 'running', 'reconciling'].includes(job.status))) && <span className="tab-live-dot" />}</button>
             </nav>
@@ -1785,6 +1787,17 @@ export default function App() {
                   onSelectGrant={grantId => { if (reviewProposal) setSelectedExecutionGrant({ proposalId: reviewProposal.id, grantId }); }}
                   onExit={requestProposalExit}
                 />
+              ) : tab === 'grok' ? (
+                <GrokPanel
+                  project={currentProject}
+                  regions={regions}
+                  numbered={numberedRegions}
+                  selectedRegionId={selectedRegionId}
+                  readOnly={proposalReadOnly}
+                  onSelectRegion={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }}
+                  onIntentChange={(id, intent) => updateRegion(id, { intent: intent.slice(0, 2000) }, { recordHistory: false })}
+                  notify={notify}
+                />
               ) : tab === 'jobs' ? (
                 <div className="inspector-scroll jobs-inspector">
                   <div className="inspector-heading"><div className="eyebrow">PROJECT JOBS</div><h2>Local tasks</h2><p>Statuses come from this project’s real server tasks.</p></div>
@@ -1880,7 +1893,7 @@ export default function App() {
                   </div>
                 </div>
               )}
-              {tab !== 'jobs' && tab !== 'collab' && <div className="inspector-bottom">
+              {tab !== 'jobs' && tab !== 'collab' && tab !== 'grok' && <div className="inspector-bottom">
                 {selectedVersion?.status === 'candidate' ? (
                   <div className="candidate-validation">
                     <div className="validation-heading"><span>Candidate scope check</span><span className={selectedVersion.validation?.passed ? 'validation-result passed' : selectedVersion.validation ? 'validation-result failed' : 'validation-result unknown'}>{selectedVersion.validation ? selectedVersion.validation.passed ? 'passed' : 'failed' : 'not returned'}</span></div>

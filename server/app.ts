@@ -266,6 +266,15 @@ export function createApp(options: CreateAppOptions = {}) {
   api.put('/projects/:id/grok-context', requireLocalMutation(token), async (request, response) => {
     response.json(await grokContext.update(parseProjectId(request), request.body));
   });
+  api.post('/projects/:id/references', requireLocalMutation(token), async (request, response) => {
+    response.status(201).json(await grokContext.addReference(parseProjectId(request), request.body));
+  });
+  api.get('/projects/:id/references/:refId', async (request, response) => {
+    response.type('png').send(await grokContext.readReference(parseProjectId(request), stringParam(request, 'refId')));
+  });
+  api.delete('/projects/:id/references/:refId', requireLocalMutation(token), async (request, response) => {
+    response.json(await grokContext.deleteReference(parseProjectId(request), stringParam(request, 'refId')));
+  });
   api.get('/projects/:id/export', async (request, response) => {
     const id = parseProjectId(request);
     response.type('png').send(await store.exportAccepted(id));

@@ -697,3 +697,36 @@ button:disabled { cursor: not-allowed !important; opacity: .48; }
 .region-order button { border: 1px solid var(--line, #ddd); background: #fff; border-radius: 4px; font-size: 9px; line-height: 1; padding: 3px 5px; cursor: pointer; color: #333; }
 .region-order button:disabled { opacity: .35; cursor: default; }
 .region-item { align-items: center; }
+
+/* ---- Grok Studio: Grok brief panel ---- */
+.grok-tab { position: relative; }
+.grok-tab::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #e4572e, #2e86de); margin-right: 6px; vertical-align: 1px; }
+.grok-panel { display: flex; flex-direction: column; gap: 4px; }
+.grok-section { padding: 12px 0; border-top: 1px solid var(--line, #e6e3da); display: flex; flex-direction: column; gap: 8px; }
+.grok-section textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: 14px; line-height: 1.45; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line, #d9d5ca); background: #fff; }
+.grok-section textarea:focus { outline: 2px solid #2e86de55; border-color: #2e86de; }
+.grok-ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.grok-ref { position: relative; margin: 0; border-radius: 10px; overflow: hidden; background: #f1efe8; border: 1px solid var(--line, #e2ded3); }
+.grok-ref img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.grok-ref figcaption { display: flex; gap: 4px; align-items: center; padding: 4px 6px; font-size: 11px; }
+.grok-ref-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #555; }
+.grok-role { flex: none; padding: 1px 6px; border-radius: 6px; color: #fff; font-weight: 600; background: #e4572e; }
+.grok-role.style { background: #8e44ad; } .grok-role.other { background: #6d4c41; }
+.grok-ref-remove { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; background: rgba(17,19,21,.7); color: #fff; cursor: pointer; }
+.grok-ref-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 12px; border: 1.5px dashed #c9c4b6; border-radius: 12px; background: #faf9f5; color: #444; cursor: pointer; text-align: center; }
+.grok-ref-empty span { font-size: 12px; color: #777; }
+.grok-ref-actions { display: flex; gap: 8px; align-items: center; }
+.grok-ref-actions select { flex: 1; min-height: 36px; border-radius: 8px; border: 1px solid var(--line, #d9d5ca); background: #fff; padding: 0 8px; }
+.grok-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.grok-chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line, #d9d5ca); background: #fff; font-size: 12px; cursor: pointer; }
+.grok-chip.active { background: #1f2a24; color: #fff; border-color: #1f2a24; }
+.grok-region { padding: 8px; border-radius: 10px; border: 1px solid transparent; display: flex; flex-direction: column; gap: 6px; }
+.grok-region.selected { border-color: #2e86de66; background: #2e86de0d; }
+.grok-region-head { display: flex; align-items: center; gap: 8px; }
+.grok-region-head strong { font-size: 13px; }
+.grok-region-head small { margin-left: auto; color: #888; font-size: 11px; }
+.grok-panel { overflow-x: hidden; }
+.grok-ref-actions { flex-wrap: wrap; }
+.grok-ref-actions select { min-width: 0; flex: 1 1 120px; }
+.grok-ref-actions .button { flex: 0 1 auto; white-space: nowrap; }
+.grok-ref-grid .grok-ref { max-width: 140px; }
