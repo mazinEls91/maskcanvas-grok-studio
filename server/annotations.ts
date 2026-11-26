@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { AnnotationDocument, Region } from '../packages/shared/types.js';
 import { Store, StoreError } from './store.js';
+import { numberRegions } from '../packages/shared/region-numbers.js';
+import { GrokContextStore } from './grok-store.js';
 
 export const annotationDocumentSchema = z.object({
   format: z.literal('maskcanvas.annotations'),
@@ -18,6 +20,9 @@ export const annotationDocumentSchema = z.object({
     coordinates: z.literal('original-pixels'),
   }).strict(),
   regions: z.array(z.unknown()).max(200),
+  // Grok Studio additions are informational on import (numbers are derived from region order).
+  numberedRegions: z.array(z.unknown()).max(200).optional(),
+  instructions: z.unknown().optional(),
 }).strict();
 
 export async function exportAnnotations(store: Store, id: string): Promise<AnnotationDocument> {
@@ -33,6 +38,14 @@ export async function exportAnnotations(store: Store, id: string): Promise<Annot
       width: project.width, height: project.height, colourSpace: 'srgb', coordinates: 'original-pixels',
     },
     regions: project.regions,
+    numberedRegions: numberRegions(project.regions, project.width, project.height).map(item => ({
+      number: item.number, tag: item.tag, regionId: item.regionId, kind: item.kind, name: item.name,
+      intent: item.intent, color: item.color, bbox: item.bbox, anchor: item.anchor, areaPx: item.areaPx,
+    })),
+    instructions: await (async () => {
+      const context = await new GrokContextStore(store).get(id);
+      return { global: context.globalInstructions, useCase: context.useCase, speechLanguage: context.speechLanguage };
+    })(),
   };
 }
 

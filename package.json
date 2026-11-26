@@ -9,7 +9,7 @@
     "dev:app": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test server/*.test.ts mcp/*.test.ts app/*.test.ts",
+    "test": "tsx --test server/*.test.ts mcp/*.test.ts app/*.test.ts packages/shared/*.test.ts",
     "start": "tsx server/index.ts",
     "mcp": "tsx mcp/index.ts",
     "fetch:mobilesam": "node scripts/fetch-mobilesam.mjs",

@@ -689,3 +689,11 @@ button:disabled { cursor: not-allowed !important; opacity: .48; }
   .editor-topbar .cheat-toggle span { display: none; }
   .editor-topbar .save-state { font-size: 0; gap: 0; }
 }
+
+/* ---- Grok Studio: numbered regions ---- */
+.region-number-chip { flex: none; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.25); font-variant-numeric: tabular-nums; }
+.region-number-chip.keep { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.25) 0 3px, transparent 3px 7px); }
+.region-order { display: inline-flex; flex-direction: column; gap: 2px; margin-right: 4px; }
+.region-order button { border: 1px solid var(--line, #ddd); background: #fff; border-radius: 4px; font-size: 9px; line-height: 1; padding: 3px 5px; cursor: pointer; color: #333; }
+.region-order button:disabled { opacity: .35; cursor: default; }
+.region-item { align-items: center; }

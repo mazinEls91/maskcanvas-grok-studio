@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUUpLeft,
   CaretDown,
@@ -46,6 +46,8 @@ import { ReviewCompare } from './ReviewCompare';
 import { morphRegionShapes, type MorphOp } from './mask-morphology';
 import { AnnotateHistory, type AnnotateSnapshot } from './annotate-history';
 import type { ReviewCompareMode } from './canvas-diff';
+import { numberRegions, regionTags } from '../packages/shared/region-numbers';
+import { drawRegionBadges } from './region-badges';
 import './styles.css';
 
 type Page = 'projects' | 'packages' | 'settings' | 'editor';
@@ -261,6 +263,13 @@ export default function App() {
   const surfacingPlanCandidatesRef = useRef(new Set<string>());
   const flashTimerRef = useRef<number | null>(null);
   const selectedRegion = regions.find(region => region.id === selectedRegionId) ?? null;
+  const [showBadges, setShowBadges] = useState(true);
+  const numberedRegions = useMemo(() => currentProject ? numberRegions(regions, currentProject.width, currentProject.height) : [], [regions, currentProject?.width, currentProject?.height]);
+  const tagById = useMemo(() => regionTags(regions), [regions]);
+  const badgeOverlay = useCallback((ctx: CanvasRenderingContext2D, g: { x: number; y: number; scale: number }) => {
+    if (!showBadges) return;
+    drawRegionBadges(ctx, numberedRegions, p => ({ x: g.x + p.x * g.scale, y: g.y + p.y * g.scale }), g.scale, { radius: 13, font: 13, showNames: true, activeId: selectedRegionId });
+  }, [numberedRegions, selectedRegionId, showBadges]);
   const selectedProposal = proposals.find(proposal => proposal.id === selectedProposalId) ?? null;
   const reviewProposal = activeProposal ?? selectedProposal;
   const watchedConfirmedProposalId = (activeProposal ?? selectedProposal)?.status === 'confirmed' ? (activeProposal ?? selectedProposal)?.id ?? null : null;
@@ -714,6 +723,15 @@ export default function App() {
     pushHistory(nextRegions, nextSelected);
   };
 
+  const moveRegion = (id: string, delta: -1 | 1) => {
+    const index = regions.findIndex(region => region.id === id);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= regions.length) return;
+    const nextRegions = regions.slice();
+    [nextRegions[index], nextRegions[target]] = [nextRegions[target], nextRegions[index]];
+    setRegions(nextRegions);
+    pushHistory(nextRegions, selectedRegionId);
+  };
   const addRegion = (kind: AnnotationKind) => {
     const next: Region = {
       id: makeId(),
@@ -1385,18 +1403,22 @@ export default function App() {
     }
   };
 
-  const exportFile = async (kind: 'export' | 'annotations') => {
+  const exportFile = async (kind: 'export' | 'annotations' | 'annotated') => {
     if (!currentProject) return;
     setMenuOpen(false); setBusy(kind);
     try {
       if (kind === 'export') await downloadBlob(api.projectFile(currentProject.id, 'export'), `${safeFilename(currentProject.name)}.png`);
+      else if (kind === 'annotated') {
+        if (dirty) await saveCurrentChanges();
+        await downloadBlob(api.projectFile(currentProject.id, 'annotated.png'), `${safeFilename(currentProject.name)}-annotated.png`);
+      }
       else {
         const blob = new Blob([await annotationText()], { type: 'application/json' });
         const url = URL.createObjectURL(blob), link = document.createElement('a');
         link.href = url; link.download = `${safeFilename(currentProject.name)}.maskcanvas.json`; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-      notify('success', kind === 'export' ? 'PNG exported.' : 'Annotation JSON exported (no image bytes included).');
+      notify('success', kind === 'export' ? 'PNG exported.' : kind === 'annotated' ? 'Annotated PNG exported with numbered regions.' : 'Annotation JSON exported (no image bytes included).');
     } catch (error) { notify('error', error instanceof Error ? error.message : 'Export failed.'); }
     finally { setBusy(null); }
   };
@@ -1632,7 +1654,7 @@ export default function App() {
             {dirty && <button type="button" className="save-top-button" onClick={() => void saveCurrentChanges().catch(() => { /* Save handlers report the conflict or request error. */ })} disabled={busy === 'save' || busy === 'proposal-save'}>{activeProposal ? 'Save proposal changes' : 'Save annotations'}</button>}
             {!activeProposal && <div className="export-menu-wrap">
               <button type="button" className="button button-dark export-trigger" onClick={() => setMenuOpen(open => !open)}><span>Export</span><CaretDown size={15} /></button>
-              {menuOpen && <div className="export-menu"><button type="button" onClick={() => void exportFile('export')}><ImageSquare size={17} />Export accepted PNG</button><button type="button" onClick={() => void showAnnotationJson()}><FileCode size={17} />View / copy annotation JSON</button><button type="button" onClick={() => void exportFile('annotations')}><DownloadSimple size={17} />Export annotation JSON</button><button type="button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={17} />Import annotation JSON</button></div>}
+              {menuOpen && <div className="export-menu"><button type="button" onClick={() => void exportFile('export')}><ImageSquare size={17} />Export accepted PNG</button><button type="button" onClick={() => void exportFile('annotated')}><ImageSquare size={17} />Export annotated PNG (numbered #1, #2…)</button><button type="button" onClick={() => void showAnnotationJson()}><FileCode size={17} />View / copy annotation JSON</button><button type="button" onClick={() => void exportFile('annotations')}><DownloadSimple size={17} />Export annotation JSON</button><button type="button" onClick={() => packageInputRef.current?.click()}><UploadSimple size={17} />Import annotation JSON</button></div>}
             </div>}
           </header>
 
@@ -1673,7 +1695,7 @@ export default function App() {
                     onExit={() => setIsComparing(false)}
                   />
                 ) : (
-                  <CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool={tool} brushSize={brushSize} showMasks={showMasks} onShape={proposalReadOnly ? () => {} : addShape} pencilOnly={pencilOnly} onPenDetected={() => { if (pencilOnlyPref === null) { setPencilOnly(true); notify('success', 'Apple Pencil detected: palm rejection is on. Fingers now pan and pinch-zoom; toggle “Pencil only” in the top bar.'); } }} onToolChange={setTool} onBrushSizeChange={setBrushSize} onRegionSelect={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }} />
+                  <CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool={tool} brushSize={brushSize} showMasks={showMasks} onShape={proposalReadOnly ? () => {} : addShape} pencilOnly={pencilOnly} overlay={showMasks ? badgeOverlay : undefined} onPenDetected={() => { if (pencilOnlyPref === null) { setPencilOnly(true); notify('success', 'Apple Pencil detected: palm rejection is on. Fingers now pan and pinch-zoom; toggle “Pencil only” in the top bar.'); } }} onToolChange={setTool} onBrushSizeChange={setBrushSize} onRegionSelect={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }} />
                 )}
               </div>
               <div className="canvas-statusbar"><span>{formatDimensions(currentProject.width, currentProject.height)} · sRGB / 8 bit</span><span>{dirty ? 'Annotations have unsaved changes' : 'Saved locally'} · original always kept</span></div>
@@ -1816,10 +1838,11 @@ export default function App() {
                       {regions.map(region => (
                         <div className={selectedRegionId === region.id ? `region-item selected ${region.kind}` : `region-item ${region.kind}`} key={region.id}>
                           <button type="button" className="region-select" onClick={() => { setSelectedRegionId(region.id); setAnnotationKind(region.kind); }}>
-                            <span className={`region-swatch ${region.kind}`}>{region.kind === 'keep' ? <LockKey size={12} /> : null}</span>
+                            <span className={`region-number-chip ${region.kind}`} style={{ background: tagById.get(region.id)?.color }} aria-label={`Region ${tagById.get(region.id)?.tag}`}>{tagById.get(region.id)?.tag}</span>
                             <span className="region-main"><strong>{region.name}</strong><small>{region.kind === 'edit' ? 'Edit region' : 'Keep region'} · {region.shapes.length} shapes</small></span>
                             {selectedRegionId === region.id && <Check size={16} />}
                           </button>
+                          {selectedRegionId === region.id && <span className="region-order"><button type="button" aria-label={`Move ${region.name} up (renumber)`} title="Move up / renumber" disabled={regions[0]?.id === region.id} onClick={() => moveRegion(region.id, -1)}>▲</button><button type="button" aria-label={`Move ${region.name} down (renumber)`} title="Move down / renumber" disabled={regions.at(-1)?.id === region.id} onClick={() => moveRegion(region.id, 1)}>▼</button></span>}
                           {selectedRegionId === region.id && <button type="button" className="region-delete" aria-label={`Delete ${region.name}`} onClick={() => deleteRegion(region.id)}><X size={14} /></button>}
                         </div>
                       ))}

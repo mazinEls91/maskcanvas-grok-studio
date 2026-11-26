@@ -374,7 +374,7 @@ class ApiClient {
     return this.request<Project>('/api/import-package', { method: 'POST', body: JSON.stringify({ dataBase64 }) });
   }
 
-  projectFile(id: string, endpoint: 'export' | 'package') {
+  projectFile(id: string, endpoint: 'export' | 'package' | 'annotated.png') {
     return `/api/projects/${encodeURIComponent(id)}/${endpoint}`;
   }
 

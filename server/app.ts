@@ -12,6 +12,8 @@ import { ProjectPermissions } from './permissions.js';
 import type { ImageProcessingConfiguration } from './qwen.js';
 import { rebindDocument } from './rebinding.js';
 import { proposeRegionsFromImageBytes } from './segment-heuristics.js';
+import { renderAnnotated } from './annotated.js';
+import { GrokContextStore } from './grok-store.js';
 
 export interface CreateAppOptions {
   store?: Store;
@@ -51,6 +53,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const proposals = options.proposals ?? new ProposalStore(store);
   const permissions = options.permissions ?? new ProjectPermissions(store);
   const token = options.token ?? randomBytes(32).toString('base64url');
+  const grokContext = new GrokContextStore(store);
   const capabilities: Capabilities = options.capabilities ?? {
     localCore: true,
     qwen: { available: false, reason: 'Qwen not connected' },
@@ -250,6 +253,18 @@ export function createApp(options: CreateAppOptions = {}) {
   api.get('/projects/:id/masks/:regionId', async (request, response) => {
     const id = parseProjectId(request);
     response.type('png').send(await store.getMask(id, stringParam(request, 'regionId')));
+  });
+  api.get('/projects/:id/annotated.png', async (request, response) => {
+    const project = await store.getProject(parseProjectId(request));
+    const versionId = typeof request.query.versionId === 'string' ? request.query.versionId : undefined;
+    const { png } = await renderAnnotated(store, project, { versionId });
+    response.type('png').set('Content-Disposition', `inline; filename="annotated-${project.id}.png"`).send(png);
+  });
+  api.get('/projects/:id/grok-context', async (request, response) => {
+    response.json(await grokContext.get(parseProjectId(request)));
+  });
+  api.put('/projects/:id/grok-context', requireLocalMutation(token), async (request, response) => {
+    response.json(await grokContext.update(parseProjectId(request), request.body));
   });
   api.get('/projects/:id/export', async (request, response) => {
     const id = parseProjectId(request);

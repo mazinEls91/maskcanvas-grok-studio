@@ -74,6 +74,9 @@ export interface AnnotationDocument {
     coordinates: 'original-pixels';
   };
   regions: Region[];
+  /** Grok Studio: per-region number (#1, #2… for edit, K1… for keep), original-pixel bbox/anchor and intent. */
+  numberedRegions?: Array<{ number: number; tag: string; regionId: string; kind: 'edit' | 'keep'; name: string; intent: string; color: string; bbox: { x: number; y: number; width: number; height: number } | null; anchor: Point | null; areaPx: number }>;
+  instructions?: { global: string; useCase: string | null; speechLanguage: string };
 }
 export type ImageBackend = 'qwen' | 'gpt';
 export interface ProcessingTarget { destination: string; modelId: string }
