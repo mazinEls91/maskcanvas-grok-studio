@@ -49,6 +49,8 @@ import type { ReviewCompareMode } from './canvas-diff';
 import { numberRegions, regionTags } from '../packages/shared/region-numbers';
 import { drawRegionBadges } from './region-badges';
 import { GrokPanel } from './GrokPanel';
+import { MicButton } from './MicButton';
+import { useSpeechLanguage } from './useSpeechLanguage';
 import './styles.css';
 
 type Page = 'projects' | 'packages' | 'settings' | 'editor';
@@ -265,6 +267,7 @@ export default function App() {
   const flashTimerRef = useRef<number | null>(null);
   const selectedRegion = regions.find(region => region.id === selectedRegionId) ?? null;
   const [showBadges, setShowBadges] = useState(true);
+  const [speechLang] = useSpeechLanguage();
   const numberedRegions = useMemo(() => currentProject ? numberRegions(regions, currentProject.width, currentProject.height) : [], [regions, currentProject?.width, currentProject?.height]);
   const tagById = useMemo(() => regionTags(regions), [regions]);
   const badgeOverlay = useCallback((ctx: CanvasRenderingContext2D, g: { x: number; y: number; scale: number }) => {
@@ -1867,7 +1870,8 @@ export default function App() {
                     <>
                       <div className="panel-separator" />
                       {tab === 'annotate' && <label className="field-label">Region name<input value={selectedRegion.name} maxLength={64} onChange={event => updateRegion(selectedRegion.id, { name: event.target.value })} /></label>}
-                      <label className="field-label intent-label">Region intent<textarea value={selectedRegion.intent} maxLength={2000} placeholder={selectedRegion.kind === 'edit' ? 'Describe what to change and which details to keep…' : 'Describe what this region should protect…'} onChange={event => updateRegion(selectedRegion.id, { intent: event.target.value })} /><span className="field-count">{selectedRegion.intent.length}/2000</span></label>
+                      <label className="field-label intent-label">Region intent<textarea value={selectedRegion.intent} maxLength={2000} placeholder={selectedRegion.kind === 'edit' ? 'Describe what to change and which details to keep…' : 'Describe what this region should protect…'} onChange={event => updateRegion(selectedRegion.id, { intent: event.target.value })} dir="auto" /><span className="field-count">{selectedRegion.intent.length}/2000</span></label>
+                      <MicButton value={selectedRegion.intent} onChange={value => updateRegion(selectedRegion.id, { intent: value.slice(0, 2000) })} lang={speechLang} label={`intent for ${tagById.get(selectedRegion.id)?.tag ?? ''} ${selectedRegion.name}`} disabled={proposalReadOnly} compact />
                       {tab === 'annotate' && selectedRegion.kind === 'edit' && <RegionContextControl region={selectedRegion} width={currentProject.width} height={currentProject.height} onChange={context => updateRegion(selectedRegion.id, { context })} />}
                       {tab === 'annotate' && <div className="slider-field"><div className="slider-heading"><label htmlFor="feather-range">Inward feather</label><span>{selectedRegion.feather} px</span></div><input id="feather-range" type="range" min="0" max="64" value={selectedRegion.feather} onChange={event => updateRegion(selectedRegion.id, { feather: Number(event.target.value) })} /><small>The canvas previews the real soft edge live; server compositing also feathers inward and never widens the authorised area.</small></div>}
                       {tab === 'annotate' && <div className="morph-tools" aria-label="Selection morphology">
