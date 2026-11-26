@@ -1,58 +1,81 @@
-# MaskCanvas
+# Grok Studio (MaskCanvas fork)
 
-**使用者与 AI Agent 共用的照片精修工作台。**
+iPad + Apple Pencil photo-editing workbench that prepares precise, numbered edit briefs for Grok.
+Forked from [MaskCanvas](https://github.com/983033995/MaskCanvas) (original Chinese README: [docs/maskcanvas-original-README.zh.md](docs/maskcanvas-original-README.zh.md)).
 
-人工精准标注、人机协同、Agent 自主执行，使用同一份照片、蒙版、版本和验收结果。连接个人 Windows ComfyUI 的 Qwen Image，以及项目明确允许的 GPT Image 2.5 编辑服务。
+**Flow:** open a photo → mark areas with Pencil / brush / magnetic lasso / polygon / rectangle / MobileSAM Suggest → each
+area gets a number (`#1`, `#2`… for edit, `K1`… for keep/protect) → say or type what to do with each number (English or
+Arabic) → add a reference face → **Send to Grok** → compare before/after with the wipe slider → accept or discard.
 
-> 状态：0.1 本地核心迭代已实现并进行验收。人工标注、保护合成、候选/版本、编辑包和通用 MCP 已跑通；真实 Qwen 出图、GPT 与自动识别仍待后续验收。v2 图稿是视觉基线。
-
-## 运行
+## Run
 
 ```bash
-rtk npm ci
-rtk npm run build
-rtk npm start
+npm ci
+npm run fetch:mobilesam   # optional: MobileSAM model + ONNX runtime for the "SAM (experimental)" suggest mode
+npm run build
+npm start                 # http://127.0.0.1:7317 (this machine only)
 ```
 
-打开 `http://127.0.0.1:7317`。页面可导入 JPEG/PNG 或“体验合成示例”。完整运行、Qwen 与 MCP 说明见 [运行文档](docs/running.md)。开发模式为 `rtk npm run dev`。
+Dev mode with hot reload: `npm run dev` (app on :5173, API on :7317).
 
-当前可以画矩形/笔画/多边形选区和保护区、保存恢复、导入外部候选并本地合成验收、接受新版本、导出 PNG，复制/导出/导入标注 JSON，再通过 MCP 或界面接手。图像默认不返回给外部 Agent。未配置的 GPT 和视觉能力不会被展示为可用。
+### iPad on the same Wi-Fi (Mac mini as the server)
 
-[迭代进度与证据](docs/development-progress.md) · [视觉验收](design-qa.md)
+```bash
+npm run cert         # once: self-signed cert for localhost, the Mac's .local name and LAN IPs (certs/, git-ignored)
+npm run start:lan    # binds 0.0.0.0; prints the LAN URLs
+```
 
-## 本轮交付
+- `http://<mac-ip>:7317` works for drawing, but **voice dictation needs HTTPS** on iPad Safari: use
+  `https://<mac-name>.local:7318` (or `https://<mac-ip>:7318`) and accept the certificate once.
+- LAN mode only accepts private (RFC1918) addresses and `.local` names; every change still needs the per-session token.
+- Add to Home Screen for a full-screen, no-zoom app.
 
-- [完整需求](docs/requirements.md)：三模式、双后端、像素边界、数据交接与验收。
-- [产品简报](docs/product-brief.md)：定位与范围。
-- [实施计划](docs/implementation-plan.md)：阶段、依赖、退出条件与风险。
-- [架构方案](docs/architecture.md)：编辑核心、MCP、作业与适配器。
-- [交互规范](docs/interaction-roadmap.md)：主流程、状态、异常与接管。
-- [UI 规范](docs/ui-spec.md)：新版信息架构、屏幕与视觉系统。
-- [新版效果图与交互图](design/v2/README.md)：8 个产品界面与 2 张交互图，直接生成 PNG。
+### Apple Pencil
 
-设计阶段交付为直接生成的 PNG；开发阶段的应用入口位于 `app/`。仓库原有 `design/ui-mockup.html` 与 `design/generated/` 仅保留为历史资产，不代表新版设计或可用功能。
+- Pencil strokes use pressure and tilt (`perfect-freehand`); the HUD shows live pressure/tilt.
+- **Pencil only** (top bar) turns on palm rejection: the Pencil draws, fingers pan (one) and pinch-zoom (two).
+  It switches on automatically the first time a Pencil touches the canvas.
 
-## 工作方式
+## What's in the box
 
-| 人工标注 | 协同精修 | 自主精修 |
+| Area | Where |
+|---|---|
+| English UI (all Chinese UI text translated) | `app/`, `scripts/i18n/` |
+| Pencil pressure, tilt, palm rejection, pan/pinch | `app/pencil.ts`, `app/CanvasEditor.tsx` |
+| Numbered badges on canvas + annotated PNG export | `packages/shared/region-numbers.ts`, `app/region-badges.ts`, `server/annotated.ts` |
+| Annotation JSON: original-pixel shapes + `numberedRegions` (number, tag, intent, bbox) + instructions | `server/annotations.ts` |
+| Reference photos per project (face / style / other) | `server/grok-store.ts`, `app/GrokPanel.tsx` |
+| Voice dictation, English + Arabic (Web Speech API) | `app/speech.ts`, `app/MicButton.tsx` |
+| Grok package + client interface + stub | `server/grok.ts`, `packages/shared/grok-prompt.ts`, `app/GrokSend.tsx` |
+
+### Grok API (stubbed)
+
+| Method | Path | |
 |---|---|---|
-| 人画区域与保护 mask，生成或导出编辑包 | Agent 提出区域和计划，人修正并验收 | Agent 根据目标建区、执行、检查，在任务预算内完成 |
+| GET | `/api/grok/status` | `{ live:false, client:"stub" }` until a real client is configured |
+| GET/PUT | `/api/projects/:id/grok-context` | global instructions, use case, dictation language, references |
+| POST/GET/DELETE | `/api/projects/:id/references[/:refId]` | reference photos (normalised PNG) |
+| GET | `/api/projects/:id/annotated.png` | numbered composite |
+| POST | `/api/projects/:id/grok/submit` | `{ revision }` → builds the package, calls the client, imports a candidate |
+| GET | `/api/projects/:id/grok/submissions[/:sid/<file>]` | history, package files and `.zip` |
 
-不同 Agent 通过通用 MCP 调用同一个编辑核心。JSON 使用资产引用与哈希，不绑定某个聊天客户端。同机共享工作区可直接交接，跨设备必须先取得并绑定图片。
+Each send is stored in `data/projects/<id>/grok/submissions/<id>/`: `source.png`, `annotated.png`,
+`references/reference-N-<role>.png`, `masks/region-N.png` (+ `-keep`), `annotations.json`, `instructions.json`,
+`prompt.txt`, `grok-response.txt`, `grok-candidate.png`, `submission.json` and a zip of all of it.
+The returned image is composited by the store with edit/keep mask protection, so pixels outside the instructed edit
+regions — and inside keep regions — never change. Edit regions without an instruction are skipped (reported back).
 
-## 精度与隐私
+### Connecting the real Grok API (next)
 
-模型只产生候选。最终合成器限制修改范围、恢复保护区，并对无损基准报告像素差分。自然度、身份和接缝仍需原尺寸检查；JPEG 重编码与整图超分不能承诺零差分。
+`createGrokClient()` in `server/grok.ts` is the single switch point. A real client implements
+`GrokClient.edit(pkg) → { image, text, model, live: true }` using the package already built (source, annotated,
+references, masks, prompt). Keys will be read from the environment only (never stored in projects or sent to the browser).
 
-本地处理可包含个人设备间传输；远端生成和远端图像分析分别允许。ComfyUI API 节点在本机不等于模型推理在本机。
+## Checks
 
-## 下一步
+```bash
+npm run typecheck
+npm test
+```
 
-当前优先 [Agent 发起的确认流程](docs/agent-workflow.md)：Agent 给出区域建议 → 编辑器供用户调整 → 确认计划 → 执行。常规交接只用 JSON，ZIP 不是主路径。
-
-
-后续优先级为真实 Qwen 局部编辑验收、GPT 路线、本地观察/分割和三客户端逐一接入；范围与阻塞见迭代进度。2026-10-21 的研究见 [研究记录](docs/solution-research-2026-10-21.md)，其中运行状态仅为当时的只读快照。
-
-## License
-
-[MIT](LICENSE)。复用第三方 GPL/AGPL 软件时单独核对许可证义务。
+Further docs from upstream: [running](docs/running.md), [architecture](docs/architecture.md), [selection tools](docs/selection-tools.md).
