@@ -20,7 +20,7 @@ export interface GrokPanelProps {
   /** Extra controls rendered under an instruction textarea (voice dictation). */
   renderMic?: (target: { id: string; value: string; onChange: (value: string) => void; label: string }) => React.ReactNode;
   /** Footer (send to Grok + result). */
-  footer?: (context: GrokContext | null) => React.ReactNode;
+  footer?: (context: GrokContext | null, flush: () => Promise<void>) => React.ReactNode;
   onContextChange?: (context: GrokContext | null) => void;
 }
 
@@ -46,12 +46,18 @@ export function GrokPanel(props: GrokPanelProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id]);
 
+  const pending = useRef<Parameters<typeof api.updateGrokContext>[1]>({});
+  const save = async () => {
+    if (saveTimer.current !== null) { window.clearTimeout(saveTimer.current); saveTimer.current = null; }
+    const patch = pending.current; pending.current = {};
+    if (!Object.keys(patch).length) return;
+    try { const ctx = await api.updateGrokContext(project.id, patch); setContext(ctx); onContextChange.current?.(ctx); }
+    catch (error) { props.notify('error', error instanceof Error ? error.message : 'Could not save the Grok brief.'); throw error; }
+  };
   const persist = (patch: Parameters<typeof api.updateGrokContext>[1], delay = 600) => {
+    pending.current = { ...pending.current, ...patch };
     if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      api.updateGrokContext(project.id, patch).then(ctx => { setContext(ctx); onContextChange.current?.(ctx); })
-        .catch(error => props.notify('error', error instanceof Error ? error.message : 'Could not save the Grok brief.'));
-    }, delay);
+    saveTimer.current = window.setTimeout(() => { void save().catch(() => undefined); }, delay);
   };
   const setGlobal = (value: string) => { setGlobalText(value); setContext(c => c ? { ...c, globalInstructions: value } : c); persist({ globalInstructions: value }); };
 
@@ -143,6 +149,6 @@ export function GrokPanel(props: GrokPanelProps) {
         </div>;
       }) : <div className="empty-inline"><ImageSquare size={22} /><strong>No regions yet</strong><span>Use Brush, Lasso, Rectangle or Suggest to mark areas; each gets a number (#1, #2…).</span></div>}
     </section>
-    {props.footer?.(context)}
+    {props.footer?.(context, save)}
   </div>;
 }

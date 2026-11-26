@@ -88,6 +88,13 @@ export function englishServerMessage(message: string, code: string, status = 0):
 export interface ReferencePhoto { id: string; name: string; role: 'face' | 'style' | 'other'; asset: string; width: number; height: number; createdAt: string }
 export interface GrokContext { schemaVersion: 1; globalInstructions: string; useCase: string | null; speechLanguage: string; updatedAt: string; references: ReferencePhoto[] }
 
+export interface GrokStatus { available: boolean; live: boolean; client: string; reason: string }
+export interface GrokSubmission {
+  id: string; projectId: string; createdAt: string; client: { name: string; live: boolean; model: string };
+  baseVersionId: string; revision: number; candidateVersionId: string | null; targetRegions: string[]; skipped: string[];
+  prompt: string; response: string; files: string[]; zip: string;
+}
+
 export class ApiError extends Error {
   code: string;
   status: number;
@@ -391,6 +398,22 @@ class ApiClient {
 
   deleteReference(projectId: string, refId: string) {
     return this.request<GrokContext>(`/api/projects/${encodeURIComponent(projectId)}/references/${encodeURIComponent(refId)}`, { method: 'DELETE' });
+  }
+
+  grokStatus() {
+    return this.request<GrokStatus>('/api/grok/status');
+  }
+
+  submitGrok(projectId: string, revision: number) {
+    return this.request<{ submission: GrokSubmission; project: Project }>(`/api/projects/${encodeURIComponent(projectId)}/grok/submit`, { method: 'POST', body: JSON.stringify({ revision }) });
+  }
+
+  listGrokSubmissions(projectId: string) {
+    return this.request<GrokSubmission[]>(`/api/projects/${encodeURIComponent(projectId)}/grok/submissions`);
+  }
+
+  grokFileUrl(projectId: string, submissionId: string, file: string) {
+    return `/api/projects/${encodeURIComponent(projectId)}/grok/submissions/${encodeURIComponent(submissionId)}/${file.split('/').map(encodeURIComponent).join('/')}`;
   }
 
   referenceUrl(projectId: string, refId: string) {

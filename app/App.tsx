@@ -49,6 +49,7 @@ import type { ReviewCompareMode } from './canvas-diff';
 import { numberRegions, regionTags } from '../packages/shared/region-numbers';
 import { drawRegionBadges } from './region-badges';
 import { GrokPanel } from './GrokPanel';
+import { GrokSend } from './GrokSend';
 import { MicButton } from './MicButton';
 import { useSpeechLanguage } from './useSpeechLanguage';
 import './styles.css';
@@ -1800,6 +1801,17 @@ export default function App() {
                   onSelectRegion={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }}
                   onIntentChange={(id, intent) => updateRegion(id, { intent: intent.slice(0, 2000) }, { recordHistory: false })}
                   notify={notify}
+                  footer={(context, flush) => <GrokSend
+                    project={currentProject}
+                    context={context}
+                    disabledReason={activeProposal ? 'Finish or leave the collaboration plan first.' : undefined}
+                    flushBrief={flush}
+                    prepare={async () => (dirty ? await saveAnnotations() : currentProject)}
+                    onResult={(project, versionId) => { replaceProject(project, versionId ?? undefined); if (versionId) { setShowMasks(false); setCompareMode('wipe'); setIsComparing(true); } }}
+                    onReview={versionId => { setSelectedVersionId(versionId); setShowMasks(false); setCompareMode('wipe'); setIsComparing(true); }}
+                    onAccept={version => void acceptCandidate(version)}
+                    notify={notify}
+                  />}
                 />
               ) : tab === 'jobs' ? (
                 <div className="inspector-scroll jobs-inspector">

@@ -14,6 +14,7 @@ import { rebindDocument } from './rebinding.js';
 import { proposeRegionsFromImageBytes } from './segment-heuristics.js';
 import { renderAnnotated } from './annotated.js';
 import { GrokContextStore } from './grok-store.js';
+import { GrokService, type GrokClient } from './grok.js';
 
 export interface CreateAppOptions {
   store?: Store;
@@ -32,6 +33,7 @@ export interface CreateAppOptions {
   };
   proposals?: ProposalStore;
   permissions?: ProjectPermissions;
+  grokClient?: GrokClient;
 }
 
 const idSchema = z.string().uuid();
@@ -54,6 +56,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const permissions = options.permissions ?? new ProjectPermissions(store);
   const token = options.token ?? randomBytes(32).toString('base64url');
   const grokContext = new GrokContextStore(store);
+  const grok = new GrokService(store, options.grokClient);
   const capabilities: Capabilities = options.capabilities ?? {
     localCore: true,
     qwen: { available: false, reason: 'Qwen not connected' },
@@ -274,6 +277,21 @@ export function createApp(options: CreateAppOptions = {}) {
   });
   api.delete('/projects/:id/references/:refId', requireLocalMutation(token), async (request, response) => {
     response.json(await grokContext.deleteReference(parseProjectId(request), stringParam(request, 'refId')));
+  });
+  api.get('/grok/status', (_request, response) => response.json(grok.status()));
+  api.post('/projects/:id/grok/submit', requireLocalMutation(token), async (request, response) => {
+    response.status(201).json(await grok.submit(parseProjectId(request), request.body));
+  });
+  api.get('/projects/:id/grok/submissions', async (request, response) => {
+    response.json(await grok.list(parseProjectId(request)));
+  });
+  api.get('/projects/:id/grok/submissions/:sid/*file', async (request, response) => {
+    const raw = request.params.file as unknown;
+    const name = Array.isArray(raw) ? raw.join('/') : String(raw ?? '');
+    if (!/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)?$/.test(name) || name.includes('..')) throw new StoreError('NOT_FOUND', 'File not found', 404);
+    const file = await grok.readFile(parseProjectId(request), stringParam(request, 'sid'), name);
+    if (file.type === 'application/zip') response.set('Content-Disposition', `attachment; filename="${name}"`);
+    response.type(file.type).send(file.data);
   });
   api.get('/projects/:id/export', async (request, response) => {
     const id = parseProjectId(request);
