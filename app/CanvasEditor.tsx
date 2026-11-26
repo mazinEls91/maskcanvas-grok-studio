@@ -5,6 +5,7 @@ import { renderMasks, drawContextRect, EDIT_COLOR } from './canvas-render';
 import { buildEdgeMap, snapToEdge, didSnapToEdge, traceEdge, type EdgeMap } from './magnetic-lasso';
 import { suggestRegionFromImageData, suggestBoxFromImageData, suggestPromptsFromImageData, type PromptPoint } from './region-suggest';
 import { ensureMobileSam, getMobileSamState, resetMobileSamEmbedding, suggestWithMobileSam } from './mobilesam';
+import { effectivePressure, pencilStrokeOutline, pointerRole, tiltDegrees, type PenSample } from './pencil';
 
 export type Tool = 'select' | 'brush' | 'erase' | 'rect' | 'polygon' | 'magnetic' | 'lasso' | 'move' | 'suggest';
 export type AnnotationKind = 'edit' | 'keep';
@@ -16,10 +17,19 @@ interface CanvasEditorProps {
   onRegionSelect?: (id: string) => void;
   onToolChange?: (tool: Tool) => void;
   onBrushSizeChange?: (size: number) => void;
+  /** Palm rejection: only Apple Pencil / stylus draws; fingers pan and pinch-zoom. */
+  pencilOnly?: boolean;
+  /** Called once when the first Apple Pencil / stylus event is seen. */
+  onPenDetected?: () => void;
+  /** Extra overlay drawn in screen space after masks (e.g. numbered region badges). */
+  overlay?: (ctx: CanvasRenderingContext2D, g: { x: number; y: number; scale: number; width: number; height: number }) => void;
 }
 interface Draft {
   tool: Tool; start: Point; end: Point; points: Point[]; radius: number;
   regionId: string | null; kind: AnnotationKind;
+  /** Pressure samples when the stroke comes from an Apple Pencil / stylus. */
+  pen?: PenSample[];
+  imageWidth?: number; imageHeight?: number;
 }
 interface Lasso {
   tool: 'magnetic' | 'polygon'; points: Point[]; preview: Point[]; anchors: number[];
@@ -70,6 +80,12 @@ function draftShape(draft: Draft): Shape | null {
     return width >= 1 && height >= 1 ? { type: 'rect', x: Math.min(draft.start.x, draft.end.x), y: Math.min(draft.start.y, draft.end.y), width, height } : null;
   }
   if (draft.tool === 'lasso') return draft.points.length >= 3 ? { type: 'polygon', points: draft.points } : null;
+  if (draft.pen?.length && (draft.tool === 'brush' || draft.tool === 'erase')) {
+    // Apple Pencil: pressure-sensitive perfect-freehand outline stored as an original-pixel polygon.
+    const bounds = draft.imageWidth && draft.imageHeight ? { width: draft.imageWidth, height: draft.imageHeight } : undefined;
+    const points = pencilStrokeOutline(draft.pen, draft.radius * 2, bounds);
+    if (points.length >= 3) return { type: 'polygon', points, ...(draft.tool === 'erase' ? { subtract: true } : {}) };
+  }
   return { type: 'brush', points: draft.points, radius: draft.radius, ...(draft.tool === 'erase' ? { subtract: true } : {}) };
 }
 
@@ -88,6 +104,11 @@ export function CanvasEditor(props: CanvasEditorProps) {
   const pointerRef = useRef<Point | null>(null);
   const dragRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const spaceRef = useRef(false);
+  const touchesRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<{ dist: number; scale: number; source: Point } | null>(null);
+  const penActiveRef = useRef(false);
+  const penSeenRef = useRef(false);
+  const hudRef = useRef<HTMLDivElement>(null);
   const propsRef = useRef(props); propsRef.current = props;
   const rafRef = useRef<number | null>(null);
   const [zoomLabel, setZoomLabel] = useState('Fit');
@@ -198,6 +219,7 @@ export function CanvasEditor(props: CanvasEditorProps) {
         }
         ctx.restore();
       }
+      if (p.overlay) { ctx.save(); p.overlay(ctx, g); ctx.restore(); }
       const pointer = pointerRef.current;
       if (pointer && (p.tool === 'brush' || p.tool === 'erase' || p.tool === 'magnetic' || p.tool === 'suggest')) {
         const point = screenPoint(pointer, g);
@@ -414,9 +436,66 @@ export function CanvasEditor(props: CanvasEditorProps) {
     })();
   };
 
+  const touchCentre = () => {
+    const list = [...touchesRef.current.values()];
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const mid = list.reduce((acc, t) => ({ x: acc.x + t.x / list.length, y: acc.y + t.y / list.length }), { x: 0, y: 0 });
+    const dist = list.length >= 2 ? Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) : 0;
+    return { mid: { x: mid.x - rect.left, y: mid.y - rect.top }, client: mid, dist };
+  };
+  const startTouchGesture = () => {
+    const { mid, client, dist } = touchCentre();
+    if (touchesRef.current.size >= 2) {
+      const g = geometry();
+      pinchRef.current = { dist: Math.max(1, dist), scale: g.scale, source: { x: (mid.x - g.x) / g.scale, y: (mid.y - g.y) / g.scale } };
+      dragRef.current = null;
+    } else {
+      pinchRef.current = null;
+      dragRef.current = { x: client.x, y: client.y, panX: viewRef.current.panX, panY: viewRef.current.panY };
+    }
+  };
+  const updateTouchGesture = () => {
+    const pinch = pinchRef.current;
+    if (pinch && touchesRef.current.size >= 2) {
+      const { mid, dist } = touchCentre();
+      const g = geometry(), p = propsRef.current;
+      const next = Math.min(8, Math.max(0.02, pinch.scale * (dist / pinch.dist)));
+      viewRef.current = { scale: next, panX: mid.x - (g.width - p.width * next) / 2 - pinch.source.x * next, panY: mid.y - (g.height - p.height * next) / 2 - pinch.source.y * next };
+      setZoomLabel(`${Math.round(next * 100)}%`);
+      scheduleDraw();
+      return true;
+    }
+    const drag = dragRef.current;
+    if (drag) {
+      const { client } = touchCentre();
+      viewRef.current.panX = drag.panX + client.x - drag.x; viewRef.current.panY = drag.panY + client.y - drag.y; scheduleDraw();
+      return true;
+    }
+    return false;
+  };
+  const showPenHud = (event: PointerEvent | React.PointerEvent) => {
+    const hud = hudRef.current; if (!hud) return;
+    const native = 'nativeEvent' in event ? event.nativeEvent : event;
+    hud.textContent = `✎ Pencil · pressure ${native.pressure.toFixed(2)} · tilt ${Math.round(tiltDegrees(native))}°`;
+    hud.hidden = false;
+  };
+  const isGestureTouch = (event: React.PointerEvent) => event.pointerType === 'touch' && (touchesRef.current.has(event.pointerId) && (pinchRef.current !== null || dragRef.current !== null || propsRef.current.pencilOnly));
+
   const onPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0 && event.button !== 1) return;
-    const p = propsRef.current, raw = eventPoint(event);
+    const p = propsRef.current;
+    if (event.pointerType === 'pen' && !penSeenRef.current) { penSeenRef.current = true; p.onPenDetected?.(); }
+    if (event.pointerType === 'touch') {
+      // Palm rejection: ignore resting fingers/palm while the Pencil is drawing.
+      if (penActiveRef.current) return;
+      touchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointerRole('touch', Boolean(p.pencilOnly), touchesRef.current.size) === 'gesture') {
+        if (draftRef.current) { draftRef.current = null; }
+        event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault();
+        startTouchGesture(); scheduleDraw(); return;
+      }
+    }
+    const raw = eventPoint(event);
     event.currentTarget.focus();
     if (p.tool === 'move' || spaceRef.current || event.button === 1) {
       dragRef.current = { x: event.clientX, y: event.clientY, panX: viewRef.current.panX, panY: viewRef.current.panY };
@@ -459,11 +538,19 @@ export function CanvasEditor(props: CanvasEditorProps) {
     if (['brush', 'erase', 'rect', 'lasso'].includes(p.tool)) {
       // Alt while brushing temporarily erases (does not switch the rail tool).
       const draftTool = p.tool === 'brush' && event.altKey ? 'erase' : p.tool;
-      draftRef.current = { tool: draftTool, start: point, end: point, points: [point], radius: p.brushSize / 2, regionId: p.activeRegionId, kind: p.annotationKind };
+      const isPen = event.pointerType === 'pen' && (draftTool === 'brush' || draftTool === 'erase');
+      draftRef.current = { tool: draftTool, start: point, end: point, points: [point], radius: p.brushSize / 2, regionId: p.activeRegionId, kind: p.annotationKind,
+        ...(isPen ? { pen: [{ ...point, pressure: effectivePressure(event.nativeEvent) }], imageWidth: p.width, imageHeight: p.height } : {}) };
+      if (event.pointerType === 'pen') { penActiveRef.current = true; showPenHud(event); }
       event.currentTarget.setPointerCapture(event.pointerId); scheduleDraw();
     }
   };
   const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType === 'touch' && touchesRef.current.has(event.pointerId)) {
+      touchesRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (isGestureTouch(event) && updateTouchGesture()) return;
+    }
+    if (event.pointerType === 'pen') showPenHud(event);
     const drag = dragRef.current;
     if (drag) { viewRef.current.panX = drag.panX + event.clientX - drag.x; viewRef.current.panY = drag.panY + event.clientY - drag.y; scheduleDraw(); return; }
     // Space held during an open lasso: wait for pan drag; do not drop anchors or extend the path.
@@ -482,13 +569,27 @@ export function CanvasEditor(props: CanvasEditorProps) {
       for (const sample of samples.length ? samples : [event.nativeEvent]) {
         const next = clampPoint(eventPoint(sample)); draft.end = next;
         if (draft.tool !== 'rect' && distance(draft.points.at(-1)!, next) >= Math.max(0.35, Math.min(2, draft.radius / 8))) {
-          if (draft.points.length < 9500) draft.points.push(next);
+          if (draft.points.length < 9500) { draft.points.push(next); draft.pen?.push({ ...next, pressure: effectivePressure(sample) }); }
         }
       }
     }
     scheduleDraw();
   };
+  const endTouch = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType !== 'touch' || !touchesRef.current.has(event.pointerId)) return false;
+    const wasGesture = isGestureTouch(event);
+    touchesRef.current.delete(event.pointerId);
+    if (!wasGesture) return false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    pinchRef.current = null; dragRef.current = null;
+    // One finger left after a pinch keeps panning in Pencil-only mode.
+    if (touchesRef.current.size === 1 && propsRef.current.pencilOnly) startTouchGesture();
+    scheduleDraw();
+    return true;
+  };
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (endTouch(event)) return;
+    if (event.pointerType === 'pen') { penActiveRef.current = false; if (hudRef.current) hudRef.current.hidden = true; }
     dragRef.current = null;
     const box = suggestBoxRef.current;
     if (box) {
@@ -537,11 +638,13 @@ export function CanvasEditor(props: CanvasEditorProps) {
   return <div className={`canvas-stage tool-${props.tool}`} ref={stageRef}>
     {props.imageUrl ? <canvas ref={canvasRef} className="stage-canvas" aria-label="Photo annotation canvas" tabIndex={0}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-      onPointerCancel={cancel} onLostPointerCapture={() => { if (draftRef.current) cancel(); }}
+      onPointerCancel={e => { if (endTouch(e)) return; if (e.pointerType === 'pen') penActiveRef.current = false; cancel(); }} onLostPointerCapture={e => { if (e.pointerType === 'touch' && touchesRef.current.has(e.pointerId)) return; if (draftRef.current) cancel(); }}
       onPointerLeave={() => { pointerRef.current = null; scheduleDraw(); }}
       onKeyDown={onKeyDown} onKeyUp={e => { if (e.key === ' ') spaceRef.current = false; }} onBlur={() => { spaceRef.current = false; }}
       onDoubleClick={e => { if (lassoRef.current) { e.preventDefault(); finishLasso(); } }} />
       : <div className="canvas-empty"><strong>Canvas waiting for a photo</strong><span>Import a photo or choose a project from the projects page</span></div>}
+    {props.imageUrl && <div className="pencil-hud" ref={hudRef} hidden aria-live="off" />}
+    {props.imageUrl && props.pencilOnly && <div className="pencil-only-chip" title="Palm rejection on: Apple Pencil draws, fingers pan and pinch-zoom">✎ Pencil only · fingers pan/zoom</div>}
     {props.imageUrl && (props.tool === 'brush' || props.tool === 'erase') && <div className="canvas-tool-options" aria-label="Brush options">
       <strong>{props.tool === 'erase' ? 'Eraser' : 'Brush'}</strong><label>Size <input aria-label="Brush size" type="range" min="1" max="512" value={props.brushSize} onChange={e => props.onBrushSizeChange?.(Number(e.target.value))} /></label><span>{props.brushSize} px</span><small>Wheel / [ ] to resize · Ctrl+wheel to zoom{props.tool === 'brush' ? ' · Alt for temporary eraser' : ''}</small>
     </div>}

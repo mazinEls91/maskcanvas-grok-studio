@@ -1,6 +1,6 @@
 {
   "name": "maskcanvas-grok-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,10 @@
     "test": "tsx --test server/*.test.ts mcp/*.test.ts app/*.test.ts",
     "start": "tsx server/index.ts",
     "mcp": "tsx mcp/index.ts",
-    "fetch:mobilesam": "node scripts/fetch-mobilesam.mjs"
+    "fetch:mobilesam": "node scripts/fetch-mobilesam.mjs",
+    "start:lan": "MASKCANVAS_ALLOW_LAN=1 tsx server/index.ts",
+    "dev:lan": "concurrently -k -n server,app \"MASKCANVAS_ALLOW_LAN=1 tsx watch server/index.ts\" \"vite --host 0.0.0.0 --port 5173 --strictPort\"",
+    "cert": "bash scripts/make-cert.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
@@ -20,6 +23,7 @@
     "archiver": "^8.0.0",
     "express": "^5.3.0",
     "onnxruntime-web": "^1.22.0",
+    "perfect-freehand": "^1.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.5",

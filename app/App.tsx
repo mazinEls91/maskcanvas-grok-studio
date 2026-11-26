@@ -35,6 +35,7 @@ import {
   ArrowsIn,
   CircleHalf,
   Path,
+  PencilSimpleLine,
 } from '@phosphor-icons/react';
 import type { AnnotationDocument, Capabilities, EditProposal, Job, Project, ProjectSummary, Region, Shape, Version } from '../packages/shared/types';
 import { api, ApiError, downloadBlob, fileToDataUrl, getPendingJobSubmissions, getPendingPlanJobSubmissions, type PendingJobSubmission, type PendingPlanJobSubmission, type PlanJob, type ProjectGrant, type ProjectGrantInput, type ProjectPermissions as ProjectPermissionsSnapshot, type ProposalDocument, type RebindResult } from './api';
@@ -207,6 +208,15 @@ export default function App() {
   const [compareMode, setCompareMode] = useState<ReviewCompareMode>('side');
   const [morphRadius, setMorphRadius] = useState(4);
   const [showCheatSheet, setShowCheatSheet] = useState(false);
+  // Palm rejection (Apple Pencil only draws; fingers pan/zoom). null = never chosen, so the first Pencil touch can turn it on.
+  const [pencilOnlyPref, setPencilOnlyPref] = useState<boolean | null>(() => {
+    try { const v = localStorage.getItem('grokstudio.pencilOnly'); return v === null ? null : v === '1'; } catch { return null; }
+  });
+  const pencilOnly = pencilOnlyPref === true;
+  const setPencilOnly = useCallback((value: boolean) => {
+    setPencilOnlyPref(value);
+    try { localStorage.setItem('grokstudio.pencilOnly', value ? '1' : '0'); } catch { /* private mode */ }
+  }, []);
   const [showMasks, setShowMasks] = useState(true);
   const [tool, setTool] = useState<Tool>('select');
   const [annotationKind, setAnnotationKind] = useState<AnnotationKind>('edit');
@@ -1617,6 +1627,7 @@ export default function App() {
               <button type="button" className={tab === 'jobs' ? 'editor-tab active' : 'editor-tab'} onClick={() => setTab('jobs')} disabled={Boolean(activeProposal)}>Tasks{(hasPendingJob || jobs.some(job => ['queued', 'running', 'reconciling'].includes(job.status))) && <span className="tab-live-dot" />}</button>
             </nav>
             <div className="save-state"><span className={`save-dot ${dirty ? 'is-dirty' : ''}`} />{saveStateLabel}</div>
+            <button type="button" className={`cheat-toggle pencil-toggle ${pencilOnly ? 'active' : ''}`} aria-pressed={pencilOnly} title="Palm rejection: when on, only Apple Pencil draws and fingers pan / pinch-zoom" onClick={() => setPencilOnly(!pencilOnly)}><PencilSimpleLine size={17} /><span>Pencil only</span></button>
             <button type="button" className={`cheat-toggle ${showCheatSheet ? 'active' : ''}`} aria-expanded={showCheatSheet} aria-controls="cheat-sheet" title="Shortcuts (?)" onClick={() => setShowCheatSheet(v => !v)}><Keyboard size={17} /><span>Shortcuts</span></button>
             {dirty && <button type="button" className="save-top-button" onClick={() => void saveCurrentChanges().catch(() => { /* Save handlers report the conflict or request error. */ })} disabled={busy === 'save' || busy === 'proposal-save'}>{activeProposal ? 'Save proposal changes' : 'Save annotations'}</button>}
             {!activeProposal && <div className="export-menu-wrap">
@@ -1662,7 +1673,7 @@ export default function App() {
                     onExit={() => setIsComparing(false)}
                   />
                 ) : (
-                  <CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool={tool} brushSize={brushSize} showMasks={showMasks} onShape={proposalReadOnly ? () => {} : addShape} onToolChange={setTool} onBrushSizeChange={setBrushSize} onRegionSelect={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }} />
+                  <CanvasEditor imageUrl={displayUrl} width={currentProject.width} height={currentProject.height} regions={regions} activeRegionId={selectedRegionId} annotationKind={annotationKind} tool={tool} brushSize={brushSize} showMasks={showMasks} onShape={proposalReadOnly ? () => {} : addShape} pencilOnly={pencilOnly} onPenDetected={() => { if (pencilOnlyPref === null) { setPencilOnly(true); notify('success', 'Apple Pencil detected: palm rejection is on. Fingers now pan and pinch-zoom; toggle “Pencil only” in the top bar.'); } }} onToolChange={setTool} onBrushSizeChange={setBrushSize} onRegionSelect={id => { const region = regions.find(item => item.id === id); setSelectedRegionId(id); if (region) setAnnotationKind(region.kind); }} />
                 )}
               </div>
               <div className="canvas-statusbar"><span>{formatDimensions(currentProject.width, currentProject.height)} · sRGB / 8 bit</span><span>{dirty ? 'Annotations have unsaved changes' : 'Saved locally'} · original always kept</span></div>

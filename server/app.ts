@@ -318,8 +318,9 @@ function requireLocalApiRequest() {
       try {
         const parsed = new URL(origin);
         const originPort = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
-        const allowedOriginPorts = new Set(['7317', '5173', host.port]);
-        if (parsed.protocol !== 'http:' || !isAllowedApiHost(parsed.hostname.toLowerCase()) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash || !allowedOriginPorts.has(originPort)) throw new Error('origin');
+        const allowedOriginPorts = new Set(['7317', '7318', '5173', host.port]);
+        const httpsAllowed = parsed.protocol === 'https:' && (process.env.MASKCANVAS_HTTPS === '1' || process.env.MASKCANVAS_ALLOW_LAN === '1');
+        if (parsed.protocol !== 'http:' && !httpsAllowed || !isAllowedApiHost(parsed.hostname.toLowerCase()) || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash || !allowedOriginPorts.has(originPort)) throw new Error('origin');
       } catch { next(new StoreError('INVALID_ORIGIN', 'Origin 必须来自本机 7317/5173 端口或当前 Host', 403)); return; }
     }
     next();
@@ -364,8 +365,16 @@ function isTailscaleHost(hostname: string): boolean {
   // Tailscale CGNAT 100.64.0.0/10
   return parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127;
 }
+/** Private home/office Wi-Fi addresses (RFC 1918) and Bonjour names, e.g. a Mac mini reached from an iPad. */
+export function isPrivateLanHost(hostname: string): boolean {
+  if (hostname.endsWith('.local')) return true;
+  const parts = hostname.split('.').map(Number);
+  if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  return parts[0] === 10 || parts[0] === 192 && parts[1] === 168 || parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31;
+}
 function isAllowedApiHost(hostname: string): boolean {
   if (isLoopbackName(hostname)) return true;
+  if (process.env.MASKCANVAS_ALLOW_LAN === '1' && isPrivateLanHost(hostname)) return true;
   return process.env.MASKCANVAS_ALLOW_REMOTE_BROWSER === '1' && isTailscaleHost(hostname);
 }
 function isBodyTooLarge(error: unknown): boolean { return typeof error === 'object' && error !== null && 'type' in error && (error as { type?: string }).type === 'entity.too.large'; }
