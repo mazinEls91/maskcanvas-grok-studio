@@ -16,7 +16,13 @@ export interface Region {
   kind: 'edit' | 'keep';
   /** What to do in this area ("make the sky a warm sunset"). */
   note: string;
+  /** Shapes on the photo being edited. */
   shapes: Shape[];
+  /**
+   * Two-photo mode: shapes on the "take from" photo. Area N on that photo pairs with area N on the photo being
+   * edited, so numbers always match. Only edit areas use this.
+   */
+  fromShapes?: Shape[];
   /** Whether the result is used inside this area (Result step). Defaults to true. */
   useResult?: boolean;
 }
@@ -113,24 +119,25 @@ export function rasterize(shapes: Shape[], width: number, height: number, scale 
   return mask;
 }
 
-const geometryCache = new WeakMap<Region, { key: string; bbox: Box | null; anchor: Point | null; areaPx: number }>();
+const geometryCache = new WeakMap<Shape[], { key: string; bbox: Box | null; anchor: Point | null; areaPx: number }>();
+const NO_SHAPES: Shape[] = [];
 
 /** Bounding box, badge anchor (deepest interior point, so badges sit inside L-shapes and rings) and area. */
-export function regionGeometry(region: Region, width: number, height: number): { bbox: Box | null; anchor: Point | null; areaPx: number } {
+export function shapesGeometry(shapes: Shape[], width: number, height: number): { bbox: Box | null; anchor: Point | null; areaPx: number } {
   const key = `${width}x${height}`;
-  const cached = geometryCache.get(region);
+  const cached = geometryCache.get(shapes);
   if (cached && cached.key === key) return cached;
-  const result = computeGeometry(region, width, height);
-  geometryCache.set(region, { key, ...result });
+  const result = computeGeometry(shapes, width, height);
+  geometryCache.set(shapes, { key, ...result });
   return result;
 }
 
-function computeGeometry(region: Region, width: number, height: number) {
+function computeGeometry(shapes: Shape[], width: number, height: number) {
   const empty = { bbox: null, anchor: null, areaPx: 0 };
-  if (!region.shapes.some(s => !s.erase) || !width || !height) return empty;
+  if (!shapes.some(s => !s.erase) || !width || !height) return empty;
   const f = Math.min(1, 320 / Math.max(width, height));
   const gw = Math.max(1, Math.round(width * f)), gh = Math.max(1, Math.round(height * f));
-  const mask = rasterize(region.shapes, gw, gh, f);
+  const mask = rasterize(shapes, gw, gh, f);
   const INF = 1e9;
   const d = new Float64Array(gw * gh);
   let count = 0, minX = gw, minY = gh, maxX = -1, maxY = -1;
@@ -165,10 +172,31 @@ function computeGeometry(region: Region, width: number, height: number) {
   };
 }
 
-export function numberRegions(regions: Region[], width: number, height: number): NumberedRegion[] {
+/** Shapes of an area on one side. The "from" photo only carries edit areas. */
+export function sideShapes(region: Region, side: Side): Shape[] {
+  if (side === 'edit') return region.shapes;
+  return region.kind === 'edit' ? region.fromShapes ?? NO_SHAPES : NO_SHAPES;
+}
+export type Side = 'edit' | 'from';
+
+/** Numbers + geometry on one photo. Numbering always comes from the full list, so both photos agree. */
+export function numberRegions(regions: Region[], width: number, height: number, side: Side = 'edit'): NumberedRegion[] {
   const tags = regionTags(regions);
   return regions.map(region => {
     const t = tags.get(region.id)!;
-    return { regionId: region.id, number: t.number, tag: t.tag, kind: region.kind, note: region.note, color: t.color, colorName: t.colorName, ...regionGeometry(region, width, height) };
+    return { regionId: region.id, number: t.number, tag: t.tag, kind: region.kind, note: region.note, color: t.color, colorName: t.colorName, ...shapesGeometry(sideShapes(region, side), width, height) };
   });
+}
+
+/** The same areas, but with the "from" shapes in `shapes`, for drawing on the take-from photo. Keep areas are left out. */
+export function fromView(regions: Region[]): Region[] {
+  return regions.filter(r => r.kind === 'edit').map(r => ({ ...r, shapes: r.fromShapes ?? NO_SHAPES }));
+}
+
+/** Swap which photo is edited: edit-area shapes trade places; Keep areas (edit photo only) are dropped. */
+export function swapSides(regions: Region[]): { regions: Region[]; droppedKeeps: number } {
+  return {
+    regions: regions.filter(r => r.kind === 'edit').map(r => ({ ...r, shapes: r.fromShapes ?? [], fromShapes: r.shapes })),
+    droppedKeeps: regions.filter(r => r.kind === 'keep' && r.shapes.some(s => !s.erase)).length,
+  };
 }

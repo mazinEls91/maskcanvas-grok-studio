@@ -4,7 +4,13 @@
  */
 import type { NumberedRegion, Point } from './regions';
 
-export interface BadgeStyle { radius: number; activeId?: string | null; box?: boolean }
+export interface BadgeStyle {
+  radius: number;
+  activeId?: string | null;
+  box?: boolean;
+  /** Put the badge on the area's top-left corner instead of its middle, so it doesn't hide what's inside (a face). */
+  corner?: { width: number; height: number };
+}
 
 const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
@@ -19,8 +25,12 @@ export function drawBadges(ctx: CanvasRenderingContext2D, items: NumberedRegion[
       ctx.strokeRect(a.x, a.y, item.bbox.width * scale, item.bbox.height * scale);
       ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
-    const p = toScreen(item.anchor);
     const r = style.radius * (active ? 1.15 : 1);
+    let p = toScreen(item.anchor);
+    if (style.corner) {
+      const c = toScreen({ x: item.bbox.x, y: item.bbox.y });
+      p = { x: Math.max(r + 2, Math.min(style.corner.width - r - 2, c.x - r * 0.35)), y: Math.max(r + 2, Math.min(style.corner.height - r - 2, c.y - r * 0.35)) };
+    }
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     ctx.fillStyle = item.color;
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = r * 0.5; ctx.fill(); ctx.shadowBlur = 0;

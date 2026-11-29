@@ -18,6 +18,8 @@ export interface EditorProps {
   onPencilSeen: () => void;
   onShape: (shape: Shape) => void;
   onSelect: (regionId: string) => void;
+  /** Called when this canvas is touched (two-photo split view tracks which photo you're working on). */
+  onActivate?: () => void;
 }
 
 export interface EditorHandle { fit: () => void; zoomBy: (f: number) => void }
@@ -227,6 +229,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const p = latest.current;
     const pt = local(e);
+    p.onActivate?.();
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { ...pt, type: e.pointerType });
     if (e.pointerType === 'pen' && !p.pencilOnly) p.onPencilSeen();

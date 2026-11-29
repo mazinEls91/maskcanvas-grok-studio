@@ -5,6 +5,10 @@ Tell an image AI **exactly where** to edit a photo, then keep **only** those edi
 1. **Mark.** Paste a photo and draw over the areas you want changed (Apple Pencil, finger or mouse). Each area gets a
    number and a colour: 1 red, 2 blue, 3 green… Write what should happen in each one. Mark anything that must not
    change as **Keep**.
+   **Two photos** (e.g. take your daughter's face and put it on a cartoon): add a second photo. Draw area 1 over
+   her face on **Take from**, then area 1 over the cartoon's face on **Edit this**. The numbers always match because
+   it's one area with a shape on each photo. Only **Edit this** ever changes. **Swap** flips the roles if you added
+   them the other way round.
 2. **Send.** Copy the clean photo, the numbered map and a short brief, then paste them into Grok (or ChatGPT, Gemini,
    any image AI). On iPad, **Share** sends the images straight to the app.
 3. **Result.** Copy the image the AI returns and paste it back. PhotoBrief lines it up automatically, even if it came
@@ -34,7 +38,7 @@ reload or a trip to another app doesn't lose your work).
 - **Brush / Lasso / Box** add to the selected area; **Erase** cuts from it. Tap **New area** before marking the next one.
 - Apple Pencil uses pressure. The first Pencil touch turns on **Pencil only**: Pencil draws, one finger pans, two fingers zoom.
 - Mac: trackpad pinch or ⌘-scroll to zoom, scroll to pan, Space-drag to pan. Keys: B/L/R tools, E erase, N new area,
-  [ ] brush size, 0 fit, ⌘Z / ⇧⌘Z.
+  [ ] brush size, 0 fit, T switch photo, ⌘Z / ⇧⌘Z.
 - Tap a number badge on the photo to select that area. Dictate notes with the keyboard's microphone.
 
 ### Tips for better AI results
@@ -42,6 +46,10 @@ reload or a trip to another app doesn't lose your work).
 - Keep each note to one concrete change ("short grey beard", "remove the bin"). Several small numbered areas beat
   one big vague one.
 - **Photo + map** (the default) works best: the AI edits the clean photo and uses the map only to see where.
+  With two photos you send three images: *take from*, *edit this*, and one map showing both side by side with
+  matching numbers. Badges sit on the corner of each outline so they never cover a face.
+- Two photos: say *how* to take it in the note ("her eyes, nose and smile, drawn in the cartoon's style"), and tap
+  **+ Match the art style** for the overall rule.
 - If the AI changes the framing a lot, open **Alignment** on the Result step: Auto-align again, or nudge by hand
   while viewing **Raw result**.
 - Not happy with one area? Turn it off under **Use the result in**, then send just that area again.

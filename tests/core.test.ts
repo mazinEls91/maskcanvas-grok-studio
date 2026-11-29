@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { numberRegions, rasterize, rectShape, regionTags, type Region } from '../src/lib/regions';
+import { fromView, numberRegions, rasterize, rectShape, regionTags, swapSides, type Region } from '../src/lib/regions';
 import { buildBlendMask, erode } from '../src/lib/mask';
 import { autoAlign, initialTransform, toGray, type Level } from '../src/lib/align';
-import { aspectLabel, buildBrief, missingNotes } from '../src/lib/prompt';
+import { aspectLabel, buildBrief, missingNotes, unplaced } from '../src/lib/prompt';
 
 const rect = (x: number, y: number, w: number, h: number, erase = false) => rectShape({ x, y }, { x: x + w, y: y + h }, erase);
 const region = (id: string, kind: Region['kind'], shapes: Region['shapes'], note = `note ${id}`): Region => ({ id, kind, note, shapes });
@@ -116,17 +116,48 @@ test('brief lists numbered changes with colours and locations, keeps, rules, and
     region('k', 'keep', [rect(600, 400, 200, 200)], 'logo'),
     region('b', 'edit', [rect(300, 300, 100, 100)], ''),
   ], 800, 600);
-  const text = buildBrief({ width: 800, height: 600, regions, overall: 'Photoreal.', attach: 'clean+marked', reference: true });
+  const text = buildBrief({ width: 800, height: 600, regions, overall: 'Photoreal.', attach: 'clean+marked' });
   assert.match(text, /Image 2: the same photo with numbered/);
-  assert.match(text, /Image 3: a reference photo/);
   assert.match(text, /^1\. \(red outline, top left, x 0–25%, y 0–25%\): make the sky a warm sunset$/m);
   assert.match(text, /^K1\. \(grey, bottom right\): logo$/m);
   assert.doesNotMatch(text, /^2\./m);
   assert.match(text, /Change only area 1\./);
-  assert.match(text, /aspect ratio \(4:3\)/);
+  assert.match(text, /aspect ratio as the photo \(4:3\)/);
   assert.deepEqual(missingNotes(regions), ['2']);
-  const single = buildBrief({ width: 800, height: 600, regions, overall: '', attach: 'marked-only', reference: false });
+  const single = buildBrief({ width: 800, height: 600, regions, overall: '', attach: 'marked-only' });
   assert.match(single, /Remove every outline/);
   assert.equal(aspectLabel(4032, 3024), '4:3');
   assert.equal(aspectLabel(1179, 2556), '0.46:1');
+});
+
+test('two photos: area numbers match across both, keep areas live only on the edited photo', () => {
+  const regions: Region[] = [
+    { id: 'face', kind: 'edit', note: 'her face, drawn in the cartoon style', shapes: [rect(500, 100, 200, 200)], fromShapes: [rect(300, 200, 400, 500)] },
+    { id: 'k', kind: 'keep', note: 'hair', shapes: [rect(450, 0, 300, 100)] },
+    { id: 'bow', kind: 'edit', note: 'add her hair bow', shapes: [], fromShapes: [rect(700, 50, 100, 80)] },
+  ];
+  const edit = numberRegions(regions, 1200, 900);
+  const from = numberRegions(regions, 1000, 1000, 'from');
+  assert.deepEqual(edit.map(r => r.tag), ['1', 'K1', '2']);
+  assert.deepEqual(from.map(r => r.tag), ['1', 'K1', '2'], 'same numbers on both photos');
+  assert.ok(from[0].bbox && edit[0].bbox, 'area 1 measured on both photos');
+  assert.equal(from[1].bbox, null, 'keep areas have no shape on the take-from photo');
+  assert.deepEqual(fromView(regions).map(r => r.id), ['face', 'bow']);
+  assert.deepEqual(regionTags(fromView(regions)).get('bow')!.tag, '2', 'numbering survives dropping keep areas');
+  assert.deepEqual(unplaced(edit, from), ['2'], 'area 2 is only on the take-from photo');
+
+  const text = buildBrief({ width: 1200, height: 900, regions: edit, from: { width: 1000, height: 1000, regions: from }, overall: '', attach: 'clean+marked' });
+  assert.match(text, /^Edit Image 2 using parts of Image 1\./m);
+  assert.match(text, /Image 3: a map with both photos side by side/);
+  assert.match(text, /^1\. \(red\) Take area 1 of Image 1 \(centre\) → put it into area 1 of Image 2 \(top centre, x 42–58%, y 11–33%\): her face, drawn in the cartoon style$/m);
+  assert.match(text, /^Do not touch in Image 2:\nK1\./m);
+  assert.doesNotMatch(text, /^2\./m, 'area not yet placed on the edited photo is left out');
+  assert.match(text, /From Image 1 take only what is inside its numbered areas/);
+  assert.match(text, /Return one image: the edited Image 2/);
+
+  const swapped = swapSides(regions);
+  assert.equal(swapped.droppedKeeps, 1);
+  assert.deepEqual(swapped.regions.map(r => r.id), ['face', 'bow']);
+  assert.equal(swapped.regions[0].shapes, regions[0].fromShapes);
+  assert.equal(swapped.regions[0].fromShapes, regions[0].shapes);
 });

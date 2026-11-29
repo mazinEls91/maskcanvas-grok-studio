@@ -26,6 +26,8 @@ const PATHS: Record<string, string> = {
   wand: 'M5 19L15 9M14 5V3M19 10h2M17.5 6.5L19 5M10 5.5L9 4.5M18.5 13.5l1 1M15 9l-1-1',
   refresh: 'M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5',
   close: 'M6 6l12 12M18 6L6 18',
+  swap: 'M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4',
+  split: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM12 4v16',
 };
 
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS | string; size?: number }) {

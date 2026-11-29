@@ -2,7 +2,7 @@
 import { drawBadges, fillShapes, paintRegionLayer } from './badges';
 import { buildBlendMask } from './mask';
 import { autoAlign, toGray, type Level, type Transform } from './align';
-import { numberRegions, rasterize, type Region } from './regions';
+import { fromView, numberRegions, rasterize, type Region, type Side } from './regions';
 import { dilate } from './mask';
 
 export interface Picture { img: HTMLImageElement; width: number; height: number; blob: Blob }
@@ -55,21 +55,46 @@ export function renderClean(photo: Picture, maxSide = SEND_MAX_SIDE): HTMLCanvas
   return c;
 }
 
-/** The "map" image: photo + tinted, outlined, numbered areas. */
-export function renderMarked(photo: Picture, regions: Region[], maxSide = SEND_MAX_SIDE): HTMLCanvasElement {
+/**
+ * The "map" image: photo + lightly tinted, outlined, numbered areas. Badges sit on each area's corner so they never
+ * cover what's inside it. `side` picks the photo being edited or the take-from photo (two-photo mode).
+ */
+export function renderMarked(photo: Picture, regions: Region[], maxSide = SEND_MAX_SIDE, side: Side = 'edit'): HTMLCanvasElement {
   const c = renderClean(photo, maxSide);
   const { w, h, f } = sized(photo.width, photo.height, maxSide);
   const ctx = c.getContext('2d')!;
-  const items = numberRegions(regions, photo.width, photo.height);
+  const list = side === 'edit' ? regions : fromView(regions);
+  const items = numberRegions(list, photo.width, photo.height);
   const outline = Math.max(2, Math.round(Math.max(w, h) / 380));
   const layer = document.createElement('canvas'); layer.width = w; layer.height = h;
-  for (const region of regions) {
+  for (const region of list) {
     const item = items.find(i => i.regionId === region.id)!;
     if (!item.bbox) continue;
-    paintRegionLayer(layer, item.color, region.kind, outline, lc => fillShapes(lc, region.shapes, p => ({ x: p.x * f, y: p.y * f })), 0.22);
+    paintRegionLayer(layer, item.color, region.kind, outline, lc => fillShapes(lc, region.shapes, p => ({ x: p.x * f, y: p.y * f })), 0.14);
     ctx.drawImage(layer, 0, 0);
   }
-  drawBadges(ctx, items, p => ({ x: p.x * f, y: p.y * f }), f, { radius: Math.max(14, Math.round(Math.max(w, h) * 0.02)) });
+  drawBadges(ctx, items, p => ({ x: p.x * f, y: p.y * f }), f, { radius: Math.max(14, Math.round(Math.max(w, h) * 0.02)), corner: { width: w, height: h } });
+  return c;
+}
+
+/** Two-photo map: take-from photo on the left, photo to edit on the right, same numbers on both, labelled. */
+export function renderPairMap(from: Picture, edit: Picture, regions: Region[], maxWidth = 2560): HTMLCanvasElement {
+  const h0 = Math.min(1400, from.height, edit.height);
+  let a = { w: Math.round((from.width * h0) / from.height), h: h0 }, b = { w: Math.round((edit.width * h0) / edit.height), h: h0 };
+  const gap = Math.round(h0 * 0.03);
+  const k = Math.min(1, (maxWidth - gap * 3) / (a.w + b.w));
+  a = { w: Math.round(a.w * k), h: Math.round(a.h * k) }; b = { w: Math.round(b.w * k), h: Math.round(b.h * k) };
+  const head = Math.max(40, Math.round(a.h * 0.075));
+  const c = document.createElement('canvas');
+  c.width = a.w + b.w + gap * 3; c.height = a.h + head + gap;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#1c1c1e'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(renderMarked(from, regions, Math.max(a.w, a.h), 'from'), gap, head, a.w, a.h);
+  ctx.drawImage(renderMarked(edit, regions, Math.max(b.w, b.h), 'edit'), gap * 2 + a.w, head, b.w, b.h);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.round(head * 0.45)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  ctx.fillText('IMAGE 1 · TAKE FROM', gap, head / 2);
+  ctx.fillText('IMAGE 2 · EDIT', gap * 2 + a.w, head / 2);
   return c;
 }
 

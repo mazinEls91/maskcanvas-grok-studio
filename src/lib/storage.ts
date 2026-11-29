@@ -9,10 +9,12 @@ import type { AttachMode } from './prompt';
 export interface Session {
   photo: Blob;
   photoName: string;
+  /** Two-photo mode: the photo to take features from. */
+  fromPhoto?: Blob | null;
   regions: Region[];
   overall: string;
   attach: AttachMode;
-  reference: boolean;
+  reference?: boolean; // unused since two-photo mode; kept so older saved sessions still load
   result?: Blob | null;
   transform?: Transform | null;
   feather?: number;
