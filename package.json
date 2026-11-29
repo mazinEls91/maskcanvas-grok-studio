@@ -1,46 +1,28 @@
 {
-  "name": "maskcanvas-grok-studio",
-  "version": "0.2.0",
+  "name": "photo-brief",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "description": "Mark numbered areas on a photo, copy a precise brief to an AI image editor, paste the result back and keep only the areas you marked.",
   "scripts": {
-    "dev": "concurrently -k -n server,app \"npm:dev:server\" \"npm:dev:app\"",
-    "dev:server": "tsx watch server/index.ts",
-    "dev:app": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test server/*.test.ts mcp/*.test.ts app/*.test.ts packages/shared/*.test.ts",
-    "start": "tsx server/index.ts",
-    "mcp": "tsx mcp/index.ts",
-    "fetch:mobilesam": "node scripts/fetch-mobilesam.mjs",
-    "start:lan": "MASKCANVAS_ALLOW_LAN=1 tsx server/index.ts",
-    "dev:lan": "concurrently -k -n server,app \"MASKCANVAS_ALLOW_LAN=1 tsx watch server/index.ts\" \"vite --host 0.0.0.0 --port 5173 --strictPort\"",
-    "cert": "bash scripts/make-cert.sh"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "@phosphor-icons/react": "^2.1.10",
-    "archiver": "^8.0.0",
-    "express": "^5.3.0",
-    "onnxruntime-web": "^1.22.0",
     "perfect-freehand": "^1.2.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "sharp": "^0.35.5",
-    "yauzl": "^3.4.0",
-    "zod": "^4.6.7"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/archiver": "^8.0.0",
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@types/yauzl": "^3.4.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "concurrently": "^10.0.6",
+    "@vitejs/plugin-react": "^5.2.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
   }
 }
