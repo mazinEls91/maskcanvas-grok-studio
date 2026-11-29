@@ -21,11 +21,11 @@
 
 ## 文档
 
-- [产品需求 v2](../../docs/requirements.md)
-- [实施计划 v2](../../docs/implementation-plan.md)
-- [架构方案 v2](../../docs/architecture.md)
-- [交互规范 v2](../../docs/interaction-roadmap.md)
-- [UI 规范 v2](../../docs/ui-spec.md)
+- [产品需求 v2](../../upstream-maskcanvas/requirements.md)
+- [实施计划 v2](../../upstream-maskcanvas/implementation-plan.md)
+- [架构方案 v2](../../upstream-maskcanvas/architecture.md)
+- [交互规范 v2](../../upstream-maskcanvas/interaction-roadmap.md)
+- [UI 规范 v2](../../upstream-maskcanvas/ui-spec.md)
 - [完整生成提示词](prompts.md)
 - [资产清单与哈希](assets-manifest.json)
 - [交付检查](review-notes.md)

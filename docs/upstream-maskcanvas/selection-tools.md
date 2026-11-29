@@ -48,7 +48,7 @@
 2. `snapToEdge` 提高自由光标基线（`contrast + margin`），加强距离惩罚；默认边缘强度 28%、吸附半径 10。
 3. 未吸附时不做 live-wire，避免横向拉扯。Alt 仍完全关闭吸附。空格平移不丢锚点；闭合逻辑保留。
 
-验证：`selection-tools.test.ts` 新增 snap-vs-free / 高阈值软梯度测试；全量 `npm test` 81 通过。详见 `docs/evidence/ux-canvas-workbench-20261023.md`。
+验证：`selection-tools.test.ts` 新增 snap-vs-free / 高阈值软梯度测试；全量 `npm test` 81 通过。详见 `docs/qa/evidence/ux-canvas-workbench-20261023.md`。
 
 
 ## 2026-10-23 · 吸附强度与点选建议

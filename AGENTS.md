@@ -1,6 +1,6 @@
 # MaskCanvas 开发约定
 
-本项目是独立照片精修工作台。按 `docs/requirements.md` 实现，视觉参考 `design/v2/`；旧设计不作为新功能的视觉目标。当前为 0.1 迭代，不能把设计目标写成已实现能力。
+本项目是独立照片精修工作台。按 `docs/upstream-maskcanvas/requirements.md` 实现，视觉参考 `docs/design/v2/`；旧设计不作为新功能的视觉目标。当前为 0.1 迭代，不能把设计目标写成已实现能力。
 
 ## 结构与命令
 
@@ -35,4 +35,4 @@
 
 ## 验证与交付
 
-每轮更新 `docs/development-progress.md`，写已完成、实跑验证与下轮阻塞。前端交互验收使用用户指定的 ego-browser/@Chrome，禁止 Playwright。合成示例用于验证，不把外部候选的合成测试说成 AI 编辑效果实测。浏览器截图与视觉对比记录在 `docs/evidence/` 和 `design-qa.md`。
+每轮更新 `docs/upstream-maskcanvas/development-progress.md`，写已完成、实跑验证与下轮阻塞。前端交互验收使用用户指定的 ego-browser/@Chrome，禁止 Playwright。合成示例用于验证，不把外部候选的合成测试说成 AI 编辑效果实测。浏览器截图与视觉对比记录在 `docs/qa/evidence/` 和 `docs/qa/design-qa.md`。

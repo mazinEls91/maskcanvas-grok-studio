@@ -22,10 +22,10 @@
 | 类型与生产构建 | 通过 | `rtk npm run build` |
 | 自动化测试 | 16 项通过 | `rtk npm test`；Store、HTTP、Qwen 模拟协议、真实 MCP transport、浏览器请求幂等 |
 | 浏览器人工流 | 通过本轮闭环 | ego-browser：示例导入、矩形/保护、意图、保存、候选导入、对比、接受、下载、包回导 |
-| 外部候选像素检查 | 保护区 0、编辑区外 0；变化 57,122 px | `evidence/iteration-01/browser-flow.json` |
-| 未保存标注导出 | 导出前已保存，多边形写入包 | `evidence/iteration-01/dirty-export.json` |
-| MCP 共享项目 | stdio 列工具/读项目/导出/回导通过 | `evidence/iteration-01/mcp-flow.json` |
-| 浏览器图稿对比 | 主画布范围通过，具体差异/范围见报告 | 根目录 `design-qa.md` |
+| 外部候选像素检查 | 保护区 0、编辑区外 0；变化 57,122 px | `docs/qa/evidence/iteration-01/browser-flow.json` |
+| 未保存标注导出 | 导出前已保存，多边形写入包 | `docs/qa/evidence/iteration-01/dirty-export.json` |
+| MCP 共享项目 | stdio 列工具/读项目/导出/回导通过 | `docs/qa/evidence/iteration-01/mcp-flow.json` |
+| 浏览器图稿对比 | 主画布范围通过，具体差异/范围见报告 | `docs/qa/design-qa.md` |
 | Windows 只读预检 | 节点/模型可达；检查时已有一个运行任务 | `technical-spike-01.md`；未提交现场生成 |
 
 外部候选由确定性调色生成，仅用于检查合成和导出，**不是 AI 修图成功样例**。测试素材均为合成照片。项目测试产物位于被忽略的 `projects/qa/`。
@@ -45,15 +45,15 @@
 
 独立 Agent 建议草稿、用户调整、服务端确认记录及确认后续跑已在下述迭代 04 接通。详见 [agent-workflow.md](agent-workflow.md)。原有标注 JSON 与新增计划 JSON 各自保留明确用途。
 
-本轮实际验证：23 项自动化测试和生产构建通过；浏览器文件导入、复制、下载前保存脏标注、粘贴回导通过，回导后版本仍为 1、作业为 0。真实 stdio MCP 可取得同一段 JSON 与编辑器链接。证据见 `evidence/iteration-03/`。已按此前授权正常重启本项目加载接口，重启前 9 个项目文件哈希不变，未刷新用户页面或操作 ComfyUI。
+本轮实际验证：23 项自动化测试和生产构建通过；浏览器文件导入、复制、下载前保存脏标注、粘贴回导通过，回导后版本仍为 1、作业为 0。真实 stdio MCP 可取得同一段 JSON 与编辑器链接。证据见 `docs/qa/evidence/iteration-03/`。已按此前授权正常重启本项目加载接口，重启前 9 个项目文件哈希不变，未刷新用户页面或操作 ComfyUI。
 
 ## 下一迭代排序
 
 ### 插入的交互修复迭代（用户反馈优先）
 
-2026-10-22 根据用户实际反馈，优先修复画笔/橡皮偏移、笔尖光标和实时反馈，并新增磁性套索。前端已构建到当前预览；原图坐标/DPR 回归、六组浏览器指针场景、即时擦除、磁性闭合/回退/取消通过。自动化测试累计 21 项。详见 [selection-tools.md](selection-tools.md) 和 `evidence/iteration-02/selection-browser-results.json`。
+2026-10-22 根据用户实际反馈，优先修复画笔/橡皮偏移、笔尖光标和实时反馈，并新增磁性套索。前端已构建到当前预览；原图坐标/DPR 回归、六组浏览器指针场景、即时擦除、磁性闭合/回退/取消通过。自动化测试累计 21 项。详见 [selection-tools.md](selection-tools.md) 和 `docs/qa/evidence/iteration-02/selection-browser-results.json`。
 
-照片边缘 brush 保存规则已修复，用户授权后正常重启 MaskCanvas 并通过现场 HTTP 保存/合成验收；未动 ComfyUI，也未刷新用户页面。原有 8 个项目的 project.json 哈希不变。报告见 `evidence/iteration-02/restart-verification.json`。
+照片边缘 brush 保存规则已修复，用户授权后正常重启 MaskCanvas 并通过现场 HTTP 保存/合成验收；未动 ComfyUI，也未刷新用户页面。原有 8 个项目的 project.json 哈希不变。报告见 `docs/qa/evidence/iteration-02/restart-verification.json`。
 
 ### 后续功能排序（本次确认流程优先于下列旧功能顺序）
 
@@ -89,7 +89,7 @@
 | 原尺寸视觉检查 | 有布料纹理软化与轻微局部处理痕迹；**质量未通过，未接受候选，原基准保留** |
 | 正常重启 | 首次 11 个、最终 12 个项目文件哈希不变；已有两步任务恢复为 candidate，没有再次生成；未刷新用户页面、未操作 ComfyUI 服务 |
 
-证据：[confirmed-plan-flow.json](evidence/iteration-04/confirmed-plan-flow.json) 与同目录截图/局部对比。真实作业 `8efa1fc9-f094-4e36-b2a9-dde48d159b28`。整体目标拼接到每步指令是实测后补的最后修正，已由模拟测试验证，未因此重复发起现场生成。
+证据：[confirmed-plan-flow.json](../qa/evidence/iteration-04/confirmed-plan-flow.json) 与同目录截图/局部对比。真实作业 `8efa1fc9-f094-4e36-b2a9-dde48d159b28`。整体目标拼接到每步指令是实测后补的最后修正，已由模拟测试验证，未因此重复发起现场生成。
 
 这证明一个主 Agent 经真实 MCP 协议与本地编辑器协作的链路；不能冒充三个客户端都已安装验收，也不是自主识别与双后端的完整交付。
 
@@ -116,7 +116,7 @@
 | 去尘质量 | 相对已知干净基准，目标半径 5px 的平均 RGB 绝对误差由 100.407 降至 3.370，暗点像素 44→0；主 Agent 和独立复核均观察黑点去净、未见明显圆边/结构偏移，局部纹理有轻微差异；只作为小去尘有限正例 |
 | 接受/拒绝 | 已在实际 UI 接受去尘样例，基准推进；拒绝旧除皱候选，原基准与历史保留 |
 
-浏览器使用 ego-browser / Chrome 空间 61（原空间 59 已不存在后新建），只操作合成测试项目。授权创建/撤销、真实 stdio 观察的允许/拒绝、上下文范围和错误保留、JSON 重绑定新草稿、候选接受/拒绝均已执行。画布回归重新运行 DPR1/2 × fit/100%/缩放平移六组：实时预览与提交差值一致，保存首点误差 <0.1 原图像素；即时擦除、磁性套索 Backspace/Enter 与边缘命中通过。证据见 `evidence/iteration-05/`。
+浏览器使用 ego-browser / Chrome 空间 61（原空间 59 已不存在后新建），只操作合成测试项目。授权创建/撤销、真实 stdio 观察的允许/拒绝、上下文范围和错误保留、JSON 重绑定新草稿、候选接受/拒绝均已执行。画布回归重新运行 DPR1/2 × fit/100%/缩放平移六组：实时预览与提交差值一致，保存首点误差 <0.1 原图像素；即时擦除、磁性套索 Backspace/Enter 与边缘命中通过。证据见 `docs/qa/evidence/iteration-05/`。
 
 当前尚需完整验收：GPT 真实远端生成、三个客户端分别安装联调、无画布的范围明确自主执行策略、真实识别/分割与更多摄影质量样例。折痕实验失败不能用去尘正例抵消；不将本轮标为完整交付。
 
@@ -143,7 +143,7 @@
 | `npm run build` | 通过 |
 | 本机 `npm start` + `scripts/ux-verify.mjs` | 会话/建项/存区、形态学、吸附远近、差异热图、静态 bundle 均通过 |
 
-证据：[ux-canvas-workbench-20261023.md](evidence/ux-canvas-workbench-20261023.md)。未推送远程；未改 Qwen/GPT 作业语义与 E/K/C 硬保护合成规则。
+证据：[ux-canvas-workbench-20261023.md](../qa/evidence/ux-canvas-workbench-20261023.md)。未推送远程；未改 Qwen/GPT 作业语义与 E/K/C 硬保护合成规则。
 
 
 ## 2026-10-23 · `ux/canvas-workbench` 续：点选建议与吸附强度
@@ -151,7 +151,7 @@
 - 磁性套索增加「吸附强度」滑条；默认仍偏自由，Alt 关闭吸附。
 - 新增工具「建议」(G)：本地边缘+色彩洪水填充生成多边形，供画笔/形态学精修；**未**引入 SAM 权重。
 - 快捷键：`M` 显隐蒙版；画布焦点下 `0`/`1`/`+`/`-` 缩放；编辑区外接矩形重叠提示。
-- 验证：84 项测试与生产构建通过；服务保持 `0.0.0.0:7317` + `MASKCANVAS_ALLOW_REMOTE_BROWSER=1`，Tailscale `http://100.82.229.104:7317/` 可继续测。证据续写于 [ux-canvas-workbench-20261023.md](evidence/ux-canvas-workbench-20261023.md)。
+- 验证：84 项测试与生产构建通过；服务保持 `0.0.0.0:7317` + `MASKCANVAS_ALLOW_REMOTE_BROWSER=1`，Tailscale `http://100.82.229.104:7317/` 可继续测。证据续写于 [ux-canvas-workbench-20261023.md](../qa/evidence/ux-canvas-workbench-20261023.md)。
 
 
 ## 2026-10-23 · `ux/canvas-workbench` 自主整轮 UX
@@ -164,7 +164,7 @@
 - 验收：wipe 手柄与方向键、候选接受/拒绝文案澄清。
 - 性能：大图羽化预览降采样。
 
-验证：84 测试 + 生产构建；Tailscale 预览保持 `0.0.0.0:7317`。证据续写 [ux-canvas-workbench-20261023.md](evidence/ux-canvas-workbench-20261023.md)。未推送。
+验证：84 测试 + 生产构建；Tailscale 预览保持 `0.0.0.0:7317`。证据续写 [ux-canvas-workbench-20261023.md](../qa/evidence/ux-canvas-workbench-20261023.md)。未推送。
 
 
 ## 2026-10-23 · 撤销重做与多点建议（SAM 延后）

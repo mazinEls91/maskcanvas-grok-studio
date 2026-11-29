@@ -116,7 +116,7 @@ Goals: production-feeling annotate workbench without waiting for per-tweak direc
 ## Pass: undo/redo + multi-prompt suggest (SAM deferred)
 
 ### SAM2 decision
-Full SAM2 / MobileSAM ONNX **not** shipped this pass. Reasons and next-step plan: [`docs/sam2-deferred.md`](../sam2-deferred.md).
+Full SAM2 / MobileSAM ONNX **not** shipped this pass. Reasons and next-step plan: [`docs/upstream-maskcanvas/sam2-deferred.md`](../../upstream-maskcanvas/sam2-deferred.md).
 
 ### Instead (workable click-to-mask UX)
 - Multi-point **positive** clicks + **Alt+click negative** excludes (`suggestRegionFromPrompts`)
@@ -144,7 +144,7 @@ Full SAM2 / MobileSAM ONNX **not** shipped this pass. Reasons and next-step plan
 - Suggest tool checkbox **SAM（实验）**; OOM/missing weights/runtime errors fall back to local multi-point heuristics.
 - Assets **not committed**: `node scripts/fetch-mobilesam.mjs` → `app/public/models/mobilesam/` + `app/public/ort/`.
 - Local ORT WASM smoke: encode ~4s, decode OK on synthetic split image.
-- Docs: `docs/sam2-deferred.md` updated (honest: experimental shipped, SAM2 still deferred).
+- Docs: `docs/upstream-maskcanvas/sam2-deferred.md` updated (honest: experimental shipped, SAM2 still deferred).
 
 ### 2. Multi-point heuristic quality
 

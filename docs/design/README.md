@@ -6,4 +6,4 @@
 
 `ui-mockup.html`、`ui-mockup*.png` 与 `generated/` 是历史稿；用户已表示不喜欢，不再作为新版视觉参考。保留原文件，不在本轮修改、重生成或删除旧 HTML。
 
-需求见 [requirements.md](../docs/requirements.md)，UI 规则见 [ui-spec.md](../docs/ui-spec.md)。
+需求见 [requirements.md](../upstream-maskcanvas/requirements.md)，UI 规则见 [ui-spec.md](../upstream-maskcanvas/ui-spec.md)。

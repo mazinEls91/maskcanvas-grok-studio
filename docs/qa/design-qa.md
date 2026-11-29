@@ -4,10 +4,10 @@
 
 ## 比较目标与证据
 
-- 视觉基准：`design/v2/s02-editor.png`，1586×992 px。
-- 实现：`docs/evidence/iteration-01/editor-final-v2.png`，1586×992 px。
-- 同一输入中的完整并排比较：`docs/evidence/iteration-01/design-comparison-final-v2.png`，3172×992 px。
-- 可读的检查器局部并排比较：`docs/evidence/iteration-01/panel-comparison-final.png`。
+- 视觉基准：`docs/design/v2/s02-editor.png`，1586×992 px。
+- 实现：`docs/qa/evidence/iteration-01/editor-final-v2.png`，1586×992 px。
+- 同一输入中的完整并排比较：`docs/qa/evidence/iteration-01/design-comparison-final-v2.png`，3172×992 px。
+- 可读的检查器局部并排比较：`docs/qa/evidence/iteration-01/panel-comparison-final.png`。
 - 浏览器：用户指定的 ego-browser / Chrome，task space 48。
 - 截图：通过 CDP 把 CSS viewport 设为 1586×992，deviceScaleFactor=1，等待实际 Canvas 绘制后抓取；无拉伸或密度差。普通交互操作时浏览器区域约 983×789，也检查未出现横向溢出。
 - 状态：编辑区与保护区各一，意图已保存，外部测试候选已接受；原图保留。基准图展示整理发丝与三个演示版本，实现展示背景局部与两个真实版本，状态与任务内容不同，故不作像素截图相等断言。
@@ -50,15 +50,15 @@ final result: passed
 
 ## 用户反馈后的工具交互回归
 
-本次用户反馈说明首轮验收未充分覆盖高 DPR 下的离屏蒙版，已作为真实缺陷修复，而非沿用首轮通过结论。当前详细修复与边界见 `docs/selection-tools.md`。
+本次用户反馈说明首轮验收未充分覆盖高 DPR 下的离屏蒙版，已作为真实缺陷修复，而非沿用首轮通过结论。当前详细修复与边界见 `docs/upstream-maskcanvas/selection-tools.md`。
 
 实际新增验证：DPR 1/2 × fit/100%/放大+平移六组原生指针；按住、拖动、松手像素一致；保存首点误差小于 0.1 原图像素。DPR 1/2/3 的离屏绘制与擦除孔洞验证通过；圆形笔尖随实际尺寸缩放；磁性/自由套索、Backspace、Enter 与 Esc 已实测。
 
-用户授权后已正常重启 MaskCanvas，后端照片边缘画笔与橡皮保存、合成现场验收通过；原有 8 个项目哈希不变，未刷新用户页面或动 ComfyUI。报告见 `docs/evidence/iteration-02/restart-verification.json`。
+用户授权后已正常重启 MaskCanvas，后端照片边缘画笔与橡皮保存、合成现场验收通过；原有 8 个项目哈希不变，未刷新用户页面或动 ComfyUI。报告见 `docs/qa/evidence/iteration-02/restart-verification.json`。
 
 ## JSON 交接修订验收
 
-按用户新要求，旧 S07 ZIP 图稿不再作为交接页基准。当前交接以 `docs/agent-workflow.md` 为准：文件/粘贴导入、JSON 查看与复制、下载 JSON；图片单独引用。浏览器真实文件导入、复制成功提示、脏标注先保存后下载、Agent 返回 JSON 粘贴回导均已执行；没有额外版本或生成作业。截图与结果为 `docs/evidence/iteration-03/json-handoff.png`、`json-browser-results.json`。仅验收 JSON 基础入口，不代表 Agent 自动识别或确认状态机已实现。
+按用户新要求，旧 S07 ZIP 图稿不再作为交接页基准。当前交接以 `docs/upstream-maskcanvas/agent-workflow.md` 为准：文件/粘贴导入、JSON 查看与复制、下载 JSON；图片单独引用。浏览器真实文件导入、复制成功提示、脏标注先保存后下载、Agent 返回 JSON 粘贴回导均已执行；没有额外版本或生成作业。截图与结果为 `docs/qa/evidence/iteration-03/json-handoff.png`、`json-browser-results.json`。仅验收 JSON 基础入口，不代表 Agent 自动识别或确认状态机已实现。
 
 ## 迭代 04：建议、确认与真实候选
 
@@ -70,7 +70,7 @@ final result: passed
 
 真实 Qwen 耗时 32.321 秒，保护区变化 0、编辑区外变化 0。原尺寸局部对比显示面料纹理软化和轻微矩形处理印象，因此 **质量未通过，候选未接受**，原基准未改变。这个结果证明流程与范围控制，不能作为自然精修达标样例。
 
-证据：`docs/evidence/iteration-04/confirmed-plan-flow.json`、`proposal-review.png`、`proposal-comparison-final.png`、`proposal-json-import.png`、`region-1-comparison.png`、`region-2-comparison.png`。当前并排对比中仍有旧的初次适配缩放百分比显示问题与窄缩放条换行，列为后续界面修正，不影响本轮确认/执行数据。
+证据：`docs/qa/evidence/iteration-04/confirmed-plan-flow.json`、`proposal-review.png`、`proposal-comparison-final.png`、`proposal-json-import.png`、`region-1-comparison.png`、`region-2-comparison.png`。当前并排对比中仍有旧的初次适配缩放百分比显示问题与窄缩放条换行，列为后续界面修正，不影响本轮确认/执行数据。
 
 本轮结论：协作链路与 JSON 回导通过；照片修饰质量需要继续迭代，GPT/本地视觉/三客户端仍未验收。
 
@@ -82,8 +82,8 @@ ego-browser / Chrome 空间 61（旧空间59已不存在后新建），只使用
 
 跨项目 JSON 显式绑定经过实际 UI：同一规范基准PNG哈希匹配，创建新草稿，正式标注revision仍0。原来源确认没有沿用。发现同项目重新载入会清空授权面板缓存却不重新请求的问题，已保持同项目快照并继续按基准变化刷新。
 
-画布回归重跑 DPR 1/2 × fit/100%/zoom-pan 六组原生指针：按住、拖动、提交的探针差值均105，保存首点误差最大约0.0000043原图像素；即时擦除探针恢复[255,255,255,255]；磁性套索1113点、边缘命中比例1，Backspace/Enter通过。完整报告在 `docs/evidence/iteration-05/selection-browser-results.json`。
+画布回归重跑 DPR 1/2 × fit/100%/zoom-pan 六组原生指针：按住、拖动、提交的探针差值均105，保存首点误差最大约0.0000043原图像素；即时擦除探针恢复[255,255,255,255]；磁性套索1113点、边缘命中比例1，Backspace/Enter通过。完整报告在 `docs/qa/evidence/iteration-05/selection-browser-results.json`。
 
 真实 Qwen 小去尘为本轮有限正例：人工添加4px黑点，13px修复选区、3px向内羽化、全裁切上下文；约24.983秒完成，522像素变化且范围外/保护区0。相对干净基准的目标平均RGB绝对误差100.407→3.370；原尺寸检查黑点消失、布纹和轮廓无突兀接缝，可接受并已通过UI接受。另五组折痕实验均未充分解决自然度问题，未作为默认算法；旧除皱候选已通过UI拒绝，历史保留。
 
-证据在 `docs/evidence/iteration-05/`：授权截图、上下文框、绑定成功、去尘接受、三个质量对比与JSON记录。当前结论仍是部分功能交付；GPT真实生成、完整自主模式和三客户端验收尚未完成。范围零差分不等于视觉质量通过。
+证据在 `docs/qa/evidence/iteration-05/`：授权截图、上下文框、绑定成功、去尘接受、三个质量对比与JSON记录。当前结论仍是部分功能交付；GPT真实生成、完整自主模式和三客户端验收尚未完成。范围零差分不等于视觉质量通过。

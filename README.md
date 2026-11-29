@@ -1,7 +1,7 @@
 # Grok Studio (MaskCanvas fork)
 
 iPad + Apple Pencil photo-editing workbench that prepares precise, numbered edit briefs for Grok.
-Forked from [MaskCanvas](https://github.com/983033995/MaskCanvas) (original Chinese README: [docs/maskcanvas-original-README.zh.md](docs/maskcanvas-original-README.zh.md)).
+Forked from [MaskCanvas](https://github.com/983033995/MaskCanvas) (original Chinese README: [docs/upstream-maskcanvas/maskcanvas-original-README.zh.md](docs/upstream-maskcanvas/maskcanvas-original-README.zh.md)).
 
 **Flow:** open a photo → mark areas with Pencil / brush / magnetic lasso / polygon / rectangle / MobileSAM Suggest → each
 area gets a number (`#1`, `#2`… for edit, `K1`… for keep/protect) → say or type what to do with each number (English or
@@ -78,4 +78,4 @@ npm run typecheck
 npm test
 ```
 
-Further docs from upstream: [running](docs/running.md), [architecture](docs/architecture.md), [selection tools](docs/selection-tools.md).
+Further docs: [index](docs/README.md), upstream [running](docs/upstream-maskcanvas/running.md), [architecture](docs/upstream-maskcanvas/architecture.md), [selection tools](docs/upstream-maskcanvas/selection-tools.md); [design mockups](docs/design/); [QA notes](docs/qa/design-qa.md).

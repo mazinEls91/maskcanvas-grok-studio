@@ -96,8 +96,8 @@ const report = {
   ui: { status: ui.status, bundle: assetMatch?.[0] ?? null, bundleOk: jsOk },
 };
 
-mkdirSync('docs/evidence', { recursive: true });
-writeFileSync('docs/evidence/ux-canvas-workbench-20261023.md', `# UX canvas workbench self-verify
+mkdirSync('docs/qa/evidence', { recursive: true });
+writeFileSync('docs/qa/evidence/ux-canvas-workbench-20261023.md', `# UX canvas workbench self-verify
 
 Date: 2026-10-23 (Asia/Shanghai). Branch: \`ux/canvas-workbench\`.
 

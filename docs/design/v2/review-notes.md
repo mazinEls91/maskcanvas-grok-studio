@@ -14,7 +14,7 @@
 
 对最终 10 张图检查 PNG 签名、数据块 CRC、压缩像素数据可解压及文件尺寸；对文档检查相对文件链接、代码围栏与尾部空格。检查结果记录在 `assets-manifest.json` 和本轮工具输出。
 
-旧 `design/ui-mockup.html` 未修改，本轮没有新增 HTML、前端代码、依赖或运行服务。
+旧 `docs/design/ui-mockup.html` 未修改，本轮没有新增 HTML、前端代码、依赖或运行服务。
 
 ## 明确限制
 
